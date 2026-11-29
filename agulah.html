@@ -118,6 +118,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)}
   <div class="nav"    id="nav-damage"  onclick="go('damage')">&#9888; Эвдрэлийн тайлан</div>
   <div class="nav-sec">Шинжилгээ</div>
   <div class="nav"    id="nav-report"    onclick="go('report')">📊 Тайлан & Дүн шинжилгээ</div>
+  <div class="nav"    id="nav-emps"      onclick="go('emps')">👷 Ажилтны олголт</div>
   <div class="nav"    id="nav-archive"   onclick="go('archive')">🗄 Архив</div>
   <div class="nav"    id="nav-suppliers" onclick="go('suppliers')">🏭 Нийлүүлэгчид</div>
   <div class="nav-sec">Тохиргоо</div>
@@ -434,9 +435,45 @@ function logNote(h) {
   return a && b && a !== b ? a + ' · ' + b : (a || b);
 }
 
-function addLog(action, name, qty, unit, jobNo='', isoDate='', location='', note='') {
+function addLog(action, name, qty, unit, jobNo='', isoDate='', location='', note='', recv='') {
   const d = isoDate || new Date().toISOString().slice(0,10);
-  txlog.unshift({id:gid(), action, name, qty, unit, jobNo, date: d, location, note});
+  const e = {id:gid(), action, name, qty, unit, jobNo, date: d, location, note};
+  if (recv) e.recv = recv;
+  txlog.unshift(e);
+}
+
+// ── Хүлээн авагч (хэн авсан) ───────────────────────────
+// Ажилтны жагсаалт болон "заавал бичих" ангиллууд company дотор хадгалагдана (нөөц, сервер бүгдэд дагаж явна)
+function empList() { if (!Array.isArray(company.employees)) company.employees = []; return company.employees; }
+function recvReqCats() {
+  if (!Array.isArray(company.recvReqCats)) company.recvReqCats = cats.filter(c => /хамгаал|ХАБ/i.test(c));
+  return company.recvReqCats;
+}
+function recvRequired(item) { return !!item && recvReqCats().includes(item.cat); }
+function rememberEmp(name) {
+  name = (name||'').trim().replace(/\s+/g,' ');
+  if (!name) return '';
+  const ex = empList().find(e => e.toLowerCase() === name.toLowerCase());
+  if (ex) return ex;
+  empList().push(name); empList().sort((a,b)=>a.localeCompare(b,'mn'));
+  return name;
+}
+function empDatalist() { return `<datalist id="emp-dl">${empList().map(e=>`<option value="${esc(e)}">`).join('')}</datalist>`; }
+const OUT_ACTIONS = ['Зарлага','Ажлын зарлага'];
+// Хүлээн авагч: шинэ бүртгэлд recv талбар; хуучинд тайлбараас ажилтны нэрийг танина
+function recvOf(h) {
+  if (h.recv) return { name: h.recv, guessed: false };
+  const n = logNote(h).toLowerCase();
+  if (!n) return null;
+  const hit = empList().find(e => e.length >= 3 && n.includes(e.toLowerCase()));
+  return hit ? { name: hit, guessed: true } : null;
+}
+function recvCell(h) {
+  const r = recvOf(h);
+  if (!r) return '';
+  return r.guessed
+    ? `<span title="Тайлбараас таньсан" style="color:#0f766e;font-style:italic">${esc(r.name)}</span>`
+    : `<span style="color:#0f766e;font-weight:600">👷 ${esc(r.name)}</span>`;
 }
 
 // Байршлаар үлдэгдэл тооцох: {агуулах: X, үйлдвэр: Y}
@@ -498,7 +535,7 @@ const titles = {
   joblist:'Ажлын файл жагсаалт',
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
   act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
-  suppliers:'Нийлүүлэгчид', archive:'Архив',
+  suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт (хэн юу авсан)',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
 function go(v) {
@@ -559,7 +596,7 @@ function render() {
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
     }
   }
-  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive};
+  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps};
   updateSbLogo();
   checkLowStockNotif();
   if(fn[view]) fn[view]();
@@ -896,7 +933,8 @@ function openAdj(id) {
       <div class="fgr"><label>Ажлын дугаар (заавал биш)</label><input id="ajob" placeholder="АЖ-2024-001"></div>
       <div class="fgr"><label>📅 Огноо</label><input id="alogdate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
     </div>
-    <div class="fgr" style="margin-top:6px"><label>📝 Тайлбар (хэнд өгсөн, зориулалт...)</label><input id="anote" placeholder="Жш: Мөнхбатад өгсөн, засвар ажилд..."></div>
+    <div class="fgr" id="recv-row" style="margin-top:6px;display:none"><label>👷 Хүлээн авагч (хэн авсан)${recvRequired(adjItem)?' <span style="color:#dc2626">* заавал</span>':''}</label><input id="arecv" list="emp-dl" autocomplete="off" placeholder="Ажилтны нэр — жагсаалтаас сонгох эсвэл бичих">${empDatalist()}</div>
+    <div class="fgr" style="margin-top:6px"><label>📝 Тайлбар (зориулалт...)</label><input id="anote" placeholder="Жш: засвар ажилд, хуучин нь урагдсан..."></div>
     <div class="mact">
       <button class="btn bp" onclick="doAdj()">✓ Бүртгэх</button>
       <button class="btn bd" onclick="closeM()">Болих</button>
@@ -917,6 +955,7 @@ function setAdj(t) {
     document.getElementById('loc-row').style.display='';
     document.getElementById('moveto-row').style.display='none';
   }
+  const rr=document.getElementById('recv-row'); if(rr) rr.style.display = t==='add' ? 'none' : '';
   // Update tab styles
   if(t==='add'){
     document.getElementById('tadd').style.cssText='background:#dcfce7;color:#16a34a;border-color:#86efac';
@@ -938,6 +977,12 @@ function doAdj() {
   const jobNo=document.getElementById('ajob').value.trim();
   const note =document.getElementById('anote').value.trim();
   const logdate=document.getElementById('alogdate')?.value || new Date().toISOString().slice(0,10);
+  let recv = adjType==='add' ? '' : (document.getElementById('arecv')?.value||'').trim();
+  if(adjType==='sub' && !recv && recvRequired(adjItem)){
+    alert(`"${adjItem.cat}" ангиллын бараанд хэн авсныг заавал бичнэ үү!`);
+    document.getElementById('arecv')?.focus(); return;
+  }
+  recv = rememberEmp(recv);
 
   if(adjType==='move'){
     // Transfer between locations — no qty change on item total
@@ -949,7 +994,7 @@ function doAdj() {
       alert(`${from==='агуулах'?'Агуулахад':'Үйлдвэрт'} зөвхөн ${avail} ${adjItem.unit} байна!`);
       return;
     }
-    addLog('Шилжүүлэг', adjItem.name, q, adjItem.unit, jobNo, logdate, moveto, note);
+    addLog('Шилжүүлэг', adjItem.name, q, adjItem.unit, jobNo, logdate, moveto, note, recv);
     save_all();
     const dir=moveto==='үйлдвэр'?'Агуулах → Үйлдвэр':'Үйлдвэр → Агуулах';
     toast(`⇄ ${q} ${adjItem.unit} шилжүүлэгдлээ (${dir})`);
@@ -963,7 +1008,7 @@ function doAdj() {
     if(i.id!==adjItem.id) return i;
     return Object.assign({},i,{qty:adjType==='add'?i.qty+q:Math.max(0,i.qty-q)});
   });
-  addLog(action, adjItem.name, q, adjItem.unit, jobNo, logdate, location, note);
+  addLog(action, adjItem.name, q, adjItem.unit, jobNo, logdate, location, note, recv);
   save_all();
   toast(`${adjType==='add'?'+':'-'}${q} ${adjItem.unit} бүртгэгдлээ`);
   closeM(); render();
@@ -1522,6 +1567,7 @@ function openUseForm() {
     <div class="fg">
       <div class="fgr full"><label>Ажлын дугаар *</label><input id="uj" placeholder="АЖ-2024-001 / ЗАС-001 ..."></div>
       <div class="fgr full"><label>Ажлын тайлбар</label><input id="udesc" placeholder="Ажлын тайлбар..."></div>
+      <div class="fgr full"><label>👷 Хүлээн авагч (хэн авсан) <span style="font-weight:400;color:var(--mu)">— ${recvReqCats().length?'«'+recvReqCats().map(esc).join('», «')+'» ангилалд заавал':'заавал биш'}</span></label><input id="urecv" list="emp-dl" autocomplete="off" placeholder="Ажилтны нэр">${empDatalist()}</div>
       <div class="fgr"><label>📅 Бүртгэх огноо</label><input id="udate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
     </div>
     <div style="margin-top:14px;margin-bottom:8px;font-size:12px;font-weight:700;color:#44403c">МАТЕРИАЛУУД</div>
@@ -1569,10 +1615,17 @@ function doUse() {
     if(!it||it.qty<l.qty){alert(`"${it?.name||'?'}" бараа хүрэлцэхгүй байна! Үлдэгдэл: ${it?.qty||0}`);ok=false;}
   });
   if(!ok) return;
+  let recv=(document.getElementById('urecv')?.value||'').trim();
+  const needRecv = lines.map(l=>items.find(i=>i.id===l.itemId)).filter(recvRequired);
+  if(!recv && needRecv.length){
+    alert(`Хэн авсныг заавал бичнэ үү!\n(${needRecv.map(i=>i.name).join(', ')})`);
+    document.getElementById('urecv')?.focus(); return;
+  }
+  recv = rememberEmp(recv);
   lines.forEach(l=>{
     const it=items.find(i=>i.id===l.itemId);
     items=items.map(i=>i.id===l.itemId?Object.assign({},i,{qty:i.qty-l.qty}):i);
-    addLog('Ажлын зарлага',it.name,l.qty,it.unit,jobNo,useDate,'',desc);
+    addLog('Ажлын зарлага',it.name,l.qty,it.unit,jobNo,useDate,'',desc,recv);
     if(desc) txlog[0].desc=desc;
   });
   save_all(); toast(`${jobNo} — ${lines.length} материал бүртгэгдлээ`); closeM(); render();
@@ -1716,6 +1769,10 @@ function rHist() {
         <option value="">Бүх ажил</option>
         ${uniqueJobs.map(j=>`<option>${esc(j)}</option>`).join('')}
       </select>
+      <select id="hemp" onchange="filterHist()" style="width:150px">
+        <option value="">Бүх хүлээн авагч</option>
+        ${empList().map(e=>`<option>${esc(e)}</option>`).join('')}
+      </select>
       <select id="hact" onchange="filterHist()" style="width:150px">
         <option value="">Бүх үйлдэл</option>
         ${['Орлого','Зарлага','Ажлын зарлага','Шинэ бараа','Шилжүүлэг','Засварласан','Устгасан','Акт'].map(a=>`<option>${a}</option>`).join('')}
@@ -1739,7 +1796,7 @@ function updateHistCount(n) {
 
 function buildHistTable(data) {
   if(!data.length) return `<div class="empty"><div class="ei">📄</div>Гүйлгээний түүх хоосон</div>`;
-  return `<table><thead><tr><th>Огноо</th><th>Үйлдэл</th><th>Бараа</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Тайлбар</th><th></th></tr></thead>
+  return `<table><thead><tr><th>Огноо</th><th>Үйлдэл</th><th>Бараа</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Хүлээн авагч</th><th>Тайлбар</th><th></th></tr></thead>
     <tbody>${data.map(h=>{
       const locLabel = h.location==='үйлдвэр'?'🏭 Үйлдвэр': h.location==='агуулах'?'🏪 Агуулах':'';
       const locColor = h.location==='үйлдвэр'?'color:#b45309': h.location==='агуулах'?'color:#1d4ed8':'color:var(--mu)';
@@ -1750,6 +1807,7 @@ function buildHistTable(data) {
         <td>${h.qty} ${esc(h.unit||'')}</td>
         <td style="font-size:11px;${locColor};white-space:nowrap">${locLabel}</td>
         <td style="font-size:12px;color:#7c3aed;font-weight:600">${h.jobNo?esc(h.jobNo):''}</td>
+        <td style="font-size:12px;white-space:nowrap">${recvCell(h)}</td>
         <td style="font-size:12px;color:#44403c;min-width:120px;max-width:280px;white-space:normal;word-break:break-word">${esc(logNote(h))}</td>
         <td style="white-space:nowrap"><button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote(${h.id})" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate(${h.id})" style="font-size:10px;padding:2px 6px">📅</button></td>
       </tr>`;
@@ -1760,10 +1818,12 @@ function filterHist() {
   const s  = (document.getElementById('hsrch')?.value||'').toLowerCase();
   const j  = document.getElementById('hjob')?.value||'';
   const a  = document.getElementById('hact')?.value||'';
+  const em = document.getElementById('hemp')?.value||'';
   const d1 = document.getElementById('hd1')?.value||'';
   const d2 = document.getElementById('hd2')?.value||'';
   const d  = txlog.filter(h=>
-    (!s  || h.name.toLowerCase().includes(s) || String(h.jobNo||'').toLowerCase().includes(s) || logNote(h).toLowerCase().includes(s)) &&
+    (!s  || h.name.toLowerCase().includes(s) || String(h.jobNo||'').toLowerCase().includes(s) || logNote(h).toLowerCase().includes(s) || String(h.recv||'').toLowerCase().includes(s)) &&
+    (!em || recvOf(h)?.name === em) &&
     (!j  || h.jobNo === j) &&
     (!a  || h.action === a) &&
     (!d1 || h.date >= d1) &&
@@ -3235,8 +3295,8 @@ const ROLES = {
 
 // Nav items allowed per role (worker sees limited nav)
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats'],
+  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps'],
+  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps'],
   worker:  ['dash','items','use','joblist','purchase'],
 };
 
@@ -3244,7 +3304,7 @@ function applyRoleNav() {
   if (!users.length) return; // no user system set up yet
   const role = _currentUser?.role || 'worker';
   const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive'];
+  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps'];
   allNavIds.forEach(id => {
     const el = document.getElementById('nav-' + id);
     if (el) el.style.display = allowed.includes(id) ? '' : 'none';
@@ -3548,8 +3608,8 @@ function exportExcel(type) {
     headers = ['SKU','Нэр','Ангилал','Тоо','Нэгж','Үнэ (₮)','Нийт (₮)','Доод хэмжээ','Байршил','Тэмдэглэл'];
     rows = items.map(i => [i.sku||'', i.name, i.cat, i.qty, i.unit, i.price, i.qty*i.price, i.minQty, i.loc||'', i.note||'']);
   } else if (type === 'txlog') {
-    headers = ['Огноо','Үйлдэл','Бараа','Тоо','Нэгж','Байршил','Ажлын дугаар','Тайлбар'];
-    rows = txlog.map(t => [t.date, t.action, t.name, t.qty, t.unit||'', t.location||'', t.jobNo||'', logNote(t)]);
+    headers = ['Огноо','Үйлдэл','Бараа','Тоо','Нэгж','Байршил','Ажлын дугаар','Хүлээн авагч','Тайлбар'];
+    rows = txlog.map(t => [t.date, t.action, t.name, t.qty, t.unit||'', t.location||'', t.jobNo||'', recvOf(t)?.name||'', logNote(t)]);
   } else if (type === 'purchase') {
     headers = ['Дугаар','Огноо','Статус','Барааны тоо','Тэмдэглэл'];
     rows = purchase.map(p => [p.no, p.date, p.status, (p.lines||[]).length, p.note||'']);
@@ -4043,6 +4103,164 @@ function doSaveLogNote(id) {
 }
 
 // ═══════════════════════════════════════════════════════
+// АЖИЛТНЫ ОЛГОЛТ — хэн юу авсан
+// ═══════════════════════════════════════════════════════
+let _empF = { emp:'', d1:'', d2:'', cat:'' };
+
+function empRows() {
+  const f = _empF;
+  return txlog.filter(h => OUT_ACTIONS.includes(h.action)).map(h => {
+    const d = (h.date||'').slice(0,10);
+    if (f.d1 && d < f.d1) return null;
+    if (f.d2 && d > f.d2) return null;
+    const it = items.find(i => i.name === h.name);
+    if (f.cat && (it?.cat||'') !== f.cat) return null;
+    return { h, r: recvOf(h), it, cat: it?.cat||'', price: Number(it?.price)||0 };
+  }).filter(Boolean);
+}
+
+function rEmps() {
+  if (!_empF.d1 && !_empF.d2 && !_empF._init) {
+    const n = new Date(); _empF._init = true;
+    _empF.d1 = `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-01`;
+  }
+  const all = empRows();
+  const withR = all.filter(x => x.r);
+  const noR = all.filter(x => !x.r);
+  const noRReq = noR.filter(x => recvRequired(x.it));
+
+  // Ажилтнаар нэгтгэх
+  const g = {};
+  withR.forEach(x => {
+    const k = x.r.name;
+    if (!g[k]) g[k] = { n:0, val:0, it:{} };
+    g[k].n++; g[k].val += x.h.qty * x.price;
+    const key = x.h.name;
+    if (!g[k].it[key]) g[k].it[key] = { q:0, u:x.h.unit||'' };
+    g[k].it[key].q += Number(x.h.qty)||0;
+  });
+  const groups = Object.entries(g).sort((a,b)=>b[1].n-a[1].n);
+  const detail = _empF.emp ? withR.filter(x => x.r.name === _empF.emp) : [];
+
+  const sumRows = groups.length ? groups.map(([name,v]) => `
+    <tr style="cursor:pointer;${_empF.emp===name?'background:#f0fdfa':''}" onclick="setEmpF('emp', ${esc(JSON.stringify(name))})">
+      <td style="font-weight:700;white-space:nowrap">👷 ${esc(name)}</td>
+      <td style="text-align:center">${v.n}</td>
+      <td>${Object.entries(v.it).sort((a,b)=>b[1].q-a[1].q).map(([n,o])=>`<span style="display:inline-block;background:#f5f5f4;border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0;font-size:12px">${esc(n)} <b>${+o.q.toFixed(2)}</b> ${esc(o.u)}</span>`).join('')}</td>
+      <td style="text-align:right;white-space:nowrap">${fmt(v.val)}</td>
+    </tr>`).join('')
+    : `<tr><td colspan="4"><div class="empty" style="padding:24px"><div class="ei">👷</div>Энэ хугацаанд хүлээн авагчтай зарлага алга</div></td></tr>`;
+
+  const detRows = detail.map(x => `<tr>
+      <td style="font-size:11px;color:var(--mu);white-space:nowrap">${esc(x.h.date||'')}</td>
+      <td style="font-weight:600">${esc(x.h.name)}<div style="font-size:10px;color:var(--mu)">${esc(x.cat)}</div></td>
+      <td style="white-space:nowrap;color:#dc2626;font-weight:700">${x.h.qty} ${esc(x.h.unit||'')}</td>
+      <td style="font-size:12px;color:#7c3aed">${esc(x.h.jobNo||'')}</td>
+      <td style="font-size:12px">${esc(logNote(x.h))}${x.r.guessed?' <span style="font-size:10px;color:#0f766e">(тайлбараас таньсан)</span>':''}</td>
+      <td style="text-align:right;white-space:nowrap">${fmt(x.h.qty*x.price)}</td>
+    </tr>`).join('');
+
+  const reqSet = new Set(recvReqCats());
+  document.getElementById('content').innerHTML = `
+    <div class="tbar" style="flex-wrap:wrap;gap:8px">
+      <select onchange="setEmpF('emp',this.value)" style="width:170px">
+        <option value="">Бүх ажилтан</option>
+        ${empList().map(e=>`<option${e===_empF.emp?' selected':''}>${esc(e)}</option>`).join('')}
+      </select>
+      <input type="date" value="${_empF.d1}" onchange="setEmpF('d1',this.value)" title="Эхлэх огноо" style="width:140px">
+      <input type="date" value="${_empF.d2}" onchange="setEmpF('d2',this.value)" title="Дуусах огноо" style="width:140px">
+      <select onchange="setEmpF('cat',this.value)" style="width:170px">
+        <option value="">Бүх ангилал</option>
+        ${cats.map(c=>`<option${c===_empF.cat?' selected':''}>${esc(c)}</option>`).join('')}
+      </select>
+      <div class="sp"></div>
+      <button class="btn bd bsm" onclick="exportEmps()">📊 Excel</button>
+      <button class="btn bd bsm" onclick="printEmps()">🖨 Хэвлэх</button>
+    </div>
+    ${noRReq.length ? `<div class="wbox" style="margin-bottom:14px;font-size:13px;color:#92400e">⚠ Энэ хугацаанд «заавал» ангиллын <b>${noRReq.length}</b> зарлагад хүлээн авагч бичигдээгүй байна. Гүйлгээний түүхээс ✏ товчоор тайлбарт нэрийг нь нэмбэл энд автоматаар орно.</div>` : ''}
+    <div class="card" style="padding:0;overflow:hidden">
+      <table><thead><tr><th>Ажилтан</th><th style="text-align:center">Удаа</th><th>Авсан бараа (нийт)</th><th style="text-align:right">Үнийн дүн</th></tr></thead>
+      <tbody>${sumRows}</tbody></table>
+    </div>
+    ${_empF.emp ? `<div class="card" style="padding:0;overflow:hidden;margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--br)">
+        <div class="sec-title" style="margin:0">👷 ${esc(_empF.emp)} — дэлгэрэнгүй (${detail.length})</div>
+        <button class="btn bd bsm" onclick="setEmpF('emp','')">✕ Хаах</button>
+      </div>
+      <table><thead><tr><th>Огноо</th><th>Бараа</th><th>Тоо</th><th>Ажлын №</th><th>Тайлбар</th><th style="text-align:right">Дүн</th></tr></thead>
+      <tbody>${detRows || '<tr><td colspan="6" style="color:var(--mu);padding:16px">Бүртгэл алга</td></tr>'}</tbody></table>
+    </div>` : ''}
+    <div class="g2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px">
+      <div class="card">
+        <div class="sec-title">👥 Ажилтны жагсаалт (${empList().length})</div>
+        <div style="font-size:11px;color:var(--mu);margin:-4px 0 10px">Зарлага бүртгэхэд шинэ нэр бичвэл энд автоматаар нэмэгдэнэ.</div>
+        <div style="margin-bottom:10px">${empList().map(e=>`<span style="display:inline-flex;align-items:center;gap:4px;background:#f0fdfa;color:#0f766e;border-radius:99px;padding:3px 6px 3px 10px;margin:3px;font-size:12px">${esc(e)}<button onclick="delEmp(${esc(JSON.stringify(e))})" title="Жагсаалтаас хасах" style="border:0;background:none;cursor:pointer;color:#0f766e;font-size:13px">×</button></span>`).join('') || '<span style="font-size:12px;color:var(--mu)">Хоосон</span>'}</div>
+        <div style="display:flex;gap:6px"><input id="newemp" placeholder="Ажилтны нэр" onkeydown="if(event.key==='Enter')addEmp()" style="flex:1"><button class="btn bp bsm" onclick="addEmp()">+ Нэмэх</button></div>
+      </div>
+      <div class="card">
+        <div class="sec-title">🔒 Хүлээн авагчийг заавал бичих ангилал</div>
+        <div style="font-size:11px;color:var(--mu);margin:-4px 0 10px">Эдгээр ангиллын барааг хэн авсныг бичихгүй бол зарлагадахгүй.</div>
+        ${cats.map(c=>`<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;cursor:pointer"><input type="checkbox" ${reqSet.has(c)?'checked':''} onchange="toggleReqCat(${esc(JSON.stringify(c))},this.checked)" style="width:auto"> ${esc(c)}</label>`).join('')}
+      </div>
+    </div>`;
+}
+
+function setEmpF(k, v) { _empF[k] = v; rEmps(); }
+function addEmp() {
+  const v = document.getElementById('newemp')?.value || '';
+  if (!v.trim()) return;
+  rememberEmp(v); save_all(); rEmps();
+}
+function delEmp(name) {
+  company.employees = empList().filter(e => e !== name);
+  if (_empF.emp === name) _empF.emp = '';
+  save_all(); rEmps(); toast('Жагсаалтаас хасагдлаа (өмнөх бүртгэл хэвээр)');
+}
+function toggleReqCat(c, on) {
+  const s = new Set(recvReqCats());
+  on ? s.add(c) : s.delete(c);
+  company.recvReqCats = [...s];
+  save_all(); toast(on ? `«${c}» — хүлээн авагч заавал` : `«${c}» — заавал биш`);
+}
+
+function exportEmps() {
+  const rows = empRows().filter(x => x.r && (!_empF.emp || x.r.name === _empF.emp));
+  const headers = ['Огноо','Хүлээн авагч','Бараа','Ангилал','Тоо','Нэгж','Нэгж үнэ','Дүн','Ажлын дугаар','Тайлбар'];
+  const data = rows.map(x => [x.h.date, x.r.name, x.h.name, x.cat, x.h.qty, x.h.unit||'', x.price, x.h.qty*x.price, x.h.jobNo||'', logNote(x.h)]);
+  const esc2 = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const csv = [headers.map(esc2).join(','), ...data.map(r => r.map(esc2).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type:'text/csv;charset=utf-8;' }));
+  a.download = `agulah_olgolt_${_empF.emp ? _empF.emp.replace(/\s+/g,'_') + '_' : ''}${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast(`📊 ${data.length} мөр экспортлогдлоо`);
+}
+
+function printEmps() {
+  const rows = empRows().filter(x => x.r && (!_empF.emp || x.r.name === _empF.emp))
+    .sort((a,b) => a.r.name.localeCompare(b.r.name,'mn') || (a.h.date||'').localeCompare(b.h.date||''));
+  const period = (_empF.d1||'…') + ' — ' + (_empF.d2||'одоо');
+  let last = '', n = 0;
+  const body = rows.map(x => {
+    const head = x.r.name !== last ? `<tr><td colspan="6" style="background:#f0fdfa;font-weight:700">👷 ${esc(x.r.name)}</td></tr>` : '';
+    last = x.r.name; n++;
+    return head + `<tr><td>${esc(x.h.date||'')}</td><td>${esc(x.h.name)}</td><td style="text-align:center">${x.h.qty} ${esc(x.h.unit||'')}</td><td>${esc(x.h.jobNo||'')}</td><td>${esc(logNote(x.h))}</td><td style="width:90px"></td></tr>`;
+  }).join('');
+  const w = window.open('', '_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Олголтын бүртгэл</title><style>'
+    + 'body{font-family:"Segoe UI",sans-serif;padding:28px;max-width:900px;margin:auto;font-size:12px}'
+    + 'table{width:100%;border-collapse:collapse;margin-top:12px}th{padding:7px 10px;background:#f5f5f4;border:1px solid #e7e5e0;font-size:11px;text-align:left}'
+    + 'td{padding:6px 10px;border:1px solid #e7e5e0}@media print{button{display:none}}</style></head><body>'
+    + '<button onclick="window.print()" style="margin-bottom:16px;padding:7px 18px;background:#fbbf24;border:none;border-radius:7px;font-weight:700;cursor:pointer">Хэвлэх</button>'
+    + companyHeader()
+    + '<h2 style="margin-bottom:4px">ОЛГОЛТЫН БҮРТГЭЛ</h2>'
+    + '<div style="font-size:12px;color:#78716c">Хугацаа: ' + esc(period) + (_empF.cat ? ' · Ангилал: ' + esc(_empF.cat) : '') + (_empF.emp ? ' · Ажилтан: ' + esc(_empF.emp) : '') + ' · ' + n + ' мөр</div>'
+    + '<table><thead><tr><th>Огноо</th><th>Бараа</th><th>Тоо</th><th>Ажлын №</th><th>Тайлбар</th><th>Гарын үсэг</th></tr></thead><tbody>' + body + '</tbody></table>'
+    + '</body></html>');
+  w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════
 // ITEM DETAIL MODAL
 // ═══════════════════════════════════════════════════════
 function showItemDetailByName(name) {
@@ -4179,7 +4397,7 @@ function showItemDetail(id) {
       : `<div style="border:1px solid var(--br);border-radius:8px;overflow:hidden">
           <table style="margin:0">
             <thead><tr>
-              <th>Огноо</th><th>Үйлдэл</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Тайлбар</th><th></th>
+              <th>Огноо</th><th>Үйлдэл</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Авсан</th><th>Тайлбар</th><th></th>
             </tr></thead>
             <tbody>${history.map(h => {
               const c2 = actionColor[h.action] || '#f3f4f6;color:#374151';
@@ -4195,6 +4413,7 @@ function showItemDetail(id) {
                 '<td style="font-weight:700;'+qColor+'">'+qSign+h.qty+' '+esc(h.unit||'')+'</td>' +
                 '<td style="font-size:11px;'+locC+';white-space:nowrap">'+locL+'</td>' +
                 '<td style="font-size:12px;color:#7c3aed">'+(h.jobNo?esc(h.jobNo):'')+'</td>' +
+                '<td style="font-size:12px;white-space:nowrap">'+recvCell(h)+'</td>' +
                 '<td style="font-size:12px;color:#44403c;min-width:110px;max-width:240px;white-space:normal;word-break:break-word">'+esc(logNote(h))+'</td>' +
                 '<td style="white-space:nowrap"><button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote('+h.id+')" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate('+h.id+')" style="font-size:10px;padding:2px 6px">📅</button></td>' +
               '</tr>';
