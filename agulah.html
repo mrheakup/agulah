@@ -259,6 +259,8 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav"    id="nav-purchase" onclick="go('purchase')">🛒 Худалдан авалт</div>
   <div class="nav"    id="nav-act"     onclick="go('act')">📄 Элэгдэл/Акт</div>
   <div class="nav"    id="nav-damage"  onclick="go('damage')">&#9888; Эвдрэлийн тайлан</div>
+  <div class="nav-sec">Хөрөнгө</div>
+  <div class="nav"    id="nav-assets"    onclick="go('assets')">🏭 Үндсэн хөрөнгө</div>
   <div class="nav-sec">Шинжилгээ</div>
   <div class="nav"    id="nav-report"    onclick="go('report')">📊 Тайлан & Дүн шинжилгээ</div>
   <div class="nav"    id="nav-reorder"   onclick="go('reorder')">📈 Захиалгын санал</div>
@@ -349,6 +351,7 @@ const K = {
   damages:  'ag_damages_v3',
   loans:    'ag_loans_v3',
   counts:   'ag_counts_v3',
+  assets:   'ag_assets_v3',
   users:    'ag_users_v3',
   suppliers:'ag_suppliers_v3',
   budgets:  'ag_budgets_v3',
@@ -390,6 +393,7 @@ async function loadFromServer() {
     if (d.damages  && d.damages.length)  damages  = d.damages;
     if (Array.isArray(d.loans))  loans  = d.loans;
     if (Array.isArray(d.counts)) counts = d.counts;
+    if (Array.isArray(d.assets)) assets = d.assets;
     if (d.cats     && d.cats.length)     cats     = d.cats;
     if (d.units    && d.units.length)    units    = d.units;
     if (d.company)   company   = d.company;
@@ -412,7 +416,7 @@ async function loadFromServer() {
 let _saveTimer = null, _savePending = false, _saveChain = Promise.resolve();
 
 function _payload() {
-  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, _rev: _srvRev };
+  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, _rev: _srvRev };
 }
 
 async function _doSave() {
@@ -520,6 +524,7 @@ const DEF_ITEMS = [
 let damages   = ls_get(K.damages,   []);
 let loans     = ls_get(K.loans,     []);   // багаж олголт
 let counts    = ls_get(K.counts,    []);   // тооллого
+let assets    = ls_get(K.assets,    []);   // үндсэн хөрөнгө
 let suppliers = ls_get(K.suppliers, []);
 let budgets   = ls_get(K.budgets,   []);
 let archive   = ls_get(K.archive,   {items:[],purchase:[],acts:[],damages:[]});
@@ -564,6 +569,7 @@ function save_all() {
     ls_set(K.damages,  damages);
     ls_set(K.loans,    loans);
     ls_set(K.counts,   counts);
+    ls_set(K.assets,   assets);
     ls_set(K.suppliers, suppliers);
     ls_set(K.budgets,   budgets);
     ls_set(K.archive,   archive);
@@ -693,7 +699,7 @@ const titles = {
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
   act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
   suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт (хэн юу авсан)',
-  tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
+  assets:'Үндсэн хөрөнгийн бүртгэл', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
 function go(v) {
@@ -755,7 +761,7 @@ function render() {
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
     }
   }
-  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder};
+  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets};
   updateSbLogo();
   checkLowStockNotif();
   if(fn[view]) fn[view]();
@@ -3046,7 +3052,7 @@ function doExport() {
   const data = {
     version: 3,
     exported: new Date().toISOString(),
-    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts
+    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url  = URL.createObjectURL(blob);
@@ -3088,6 +3094,7 @@ function doMergeImport(input) {
       if (d.damages)  damages  = mergeById(damages, d.damages);
       if (d.loans)    loans    = mergeById(loans, d.loans);
       if (d.counts)   counts   = mergeById(counts, d.counts);
+      if (d.assets)   assets   = mergeById(assets, d.assets);
       // Suppliers — нэмэх
       if (d.suppliers) suppliers = mergeById(suppliers, d.suppliers);
       // Budgets — нэмэх
@@ -3146,6 +3153,7 @@ function doImport(input) {
       if(d.damages)   damages   = d.damages;
       if(d.loans)     loans     = d.loans;
       if(d.counts)    counts    = d.counts;
+      if(d.assets)    assets    = d.assets;
       if(d.suppliers) suppliers = d.suppliers;
       if(d.budgets)   budgets   = d.budgets;
       if(d.archive)   archive   = d.archive;
@@ -3648,8 +3656,8 @@ const ROLES = {
 
 // Nav items allowed per role (worker sees limited nav)
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder'],
+  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets'],
+  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets'],
   worker:  ['dash','items','use','joblist','purchase','tools','count'],
 };
 
@@ -3657,7 +3665,7 @@ function applyRoleNav() {
   if (!users.length) return; // no user system set up yet
   const role = _currentUser?.role || 'worker';
   const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder'];
+  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets'];
   allNavIds.forEach(id => {
     const el = document.getElementById('nav-' + id);
     if (el) el.style.display = allowed.includes(id) ? '' : 'none';
@@ -4418,8 +4426,10 @@ function doSaveLogNote(id) {
 // ═══════════════════════════════════════════════════════
 // ТУСЛАХ: огноо
 // ═══════════════════════════════════════════════════════
-const todayISO = () => new Date().toISOString().slice(0, 10);
-function addDaysISO(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+// Компьютерийн дотоод цагаар (UTC биш) — Монголд өглөө 8 цагаас өмнө өчигдрийн огноо гарахгүй
+const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayISO = () => localISO(new Date());
+function addDaysISO(n) { const d = new Date(); d.setDate(d.getDate() + n); return localISO(d); }
 function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
 
 // ═══════════════════════════════════════════════════════
@@ -4875,6 +4885,8 @@ function findByCode(code) {
 }
 function handleScan(code) {
   code = String(code || '').trim(); if (!code) return;
+  const as = assets.find(a => String(a.no || '').toLowerCase() === code.toLowerCase());
+  if (as) { showAsset(as.id); return; }
   const it = findByCode(code);
   if (!it) { toast('▦ Олдсонгүй: ' + code, true); return; }
   const lnSel = document.getElementById('lnitem');
@@ -4942,6 +4954,393 @@ function printItemLabels() {
   printLabels(items.filter(i => !i.archived)
     .filter(i => catF === 'Бүгд' || i.cat === catF)
     .filter(i => !srch || (i.name || '').toLowerCase().includes(srch.toLowerCase()) || (i.sku || '').toLowerCase().includes(srch.toLowerCase())));
+}
+
+// ═══════════════════════════════════════════════════════
+// 🏭 ҮНДСЭН ХӨРӨНГИЙН БҮРТГЭЛ
+// ═══════════════════════════════════════════════════════
+// Анхдагч ашиглах хугацаа (жил) — нягтлан бодогчтой тулгаж «Ангилал, хугацаа» тохиргооноос засна
+const ASSET_CLS_DEF = [
+  ['Барилга, байгууламж', 40], ['Машин, механизм, тоног төхөөрөмж', 10], ['Тээврийн хэрэгсэл', 10],
+  ['Компьютер, программ хангамж', 3], ['Тавилга, эд хогшил', 10], ['Багаж, хэрэгсэл', 5], ['Бусад', 10]];
+function assetCls() { if (!Array.isArray(company.assetCls)) company.assetCls = ASSET_CLS_DEF.map(([name, life]) => ({ name, life })); return company.assetCls; }
+function clsLife(name) { return +(assetCls().find(c => c.name === name) || {}).life || 10; }
+const ASTAT = { use: ['Ашиглаж байгаа', '#16a34a', 'rgba(34,197,94,.13)'], repair: ['Засварт', 'var(--or)', 'var(--or-soft)'], idle: ['Ашиглаагүй', 'var(--mu)', 'var(--s3)'], disposed: ['Актлагдсан', 'var(--red)', 'rgba(239,68,68,.12)'] };
+const ALOC = ['Агуулах', 'Үйлдвэр', 'Оффис', 'Талбай / ажлын байр'];
+const AEV = ['Засвар үйлчилгээ', 'Шилжүүлэг', 'Хариуцагч солих', 'Тооллого', 'Тэмдэглэл'];
+
+const assetCost = a => (+a.unitPrice || 0) * (+a.qty || 1);
+function monthsBetween(a, b) {
+  const A = new Date(a + 'T12:00:00'), B = new Date(b + 'T12:00:00');
+  return Math.max(0, (B.getFullYear() - A.getFullYear()) * 12 + (B.getMonth() - A.getMonth()));
+}
+// Шулуун шугамын арга: ашиглалтад орсон сарын дараагийн сараас эхэлж сар бүр тэнцүү элэгдүүлнэ
+function depr(a, asOf) {
+  asOf = asOf || todayISO();
+  const cost = assetCost(a), salv = Math.min(cost, +a.salvage || 0), base = cost - salv;
+  const life = +a.life || clsLife(a.cls), monthly = life > 0 ? base / (life * 12) : 0;
+  if (!a.date || a.date > asOf) return { cost, acc: 0, book: cost, monthly, months: 0, life, base, pct: 0 };
+  const end = a.status === 'disposed' && a.disposedDate && a.disposedDate < asOf ? a.disposedDate : asOf;
+  const months = monthsBetween(a.date, end);
+  const acc = Math.min(base, monthly * months);
+  return { cost, acc, book: cost - acc, monthly, months, life, base, pct: base ? acc / base : 0, done: base > 0 && acc >= base - 0.5 };
+}
+function ageText(from, to) {
+  const m = monthsBetween(from, to || todayISO()); const y = Math.floor(m / 12), r = m % 12;
+  return (y ? y + ' жил ' : '') + (r || !y ? r + ' сар' : '');
+}
+function nextAssetNo() {
+  const n = assets.reduce((mx, a) => Math.max(mx, parseInt(String(a.no || '').replace(/\D/g, '')) || 0), 0) + 1;
+  return 'UH-' + String(n).padStart(4, '0');
+}
+
+let _aF = { q: '', cls: '', st: 'active', loc: '', asOf: '' };
+function assetFiltered() {
+  const q = _aF.q.toLowerCase();
+  return assets.filter(a =>
+    (!q || [a.no, a.name, a.model, a.serial, a.resp, a.supplier, a.invoice].some(v => String(v || '').toLowerCase().includes(q))) &&
+    (!_aF.cls || a.cls === _aF.cls) && (!_aF.loc || a.loc === _aF.loc) &&
+    (_aF.st === 'all' || (_aF.st === 'active' ? a.status !== 'disposed' : a.status === _aF.st))
+  ).sort((a, b) => String(a.no).localeCompare(String(b.no)));
+}
+
+function rAssets() {
+  const asOf = _aF.asOf || todayISO();
+  const list = assetFiltered();
+  const live = assets.filter(a => a.status !== 'disposed');
+  const D = a => depr(a, asOf);
+  const sum = (arr, f) => arr.reduce((s, a) => s + f(a), 0);
+  const tCost = sum(live, a => D(a).cost), tAcc = sum(live, a => D(a).acc), tBook = tCost - tAcc;
+  const y0 = asOf.slice(0, 4) + '-01-01';
+  const yearDep = sum(live, a => D(a).acc - depr(a, y0 > a.date ? y0 : a.date).acc);
+  const byCls = {}; live.forEach(a => { byCls[a.cls] = (byCls[a.cls] || 0) + D(a).book; });
+  const segs = Object.entries(byCls).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: CHART_COLORS[i % CHART_COLORS.length] }));
+  const warn = [
+    ...live.filter(a => D(a).done && a.status === 'use').map(a => ['🟣', a, 'бүрэн элэгдсэн ч ашиглаж байна']),
+    ...live.filter(a => a.status === 'repair').map(a => ['🟠', a, 'засварт байна']),
+    ...live.filter(a => !a.resp).map(a => ['⚪', a, 'хариуцагч тодорхойгүй']),
+  ];
+  const usedLocs = [...new Set(assets.map(a => a.loc).filter(Boolean))];
+  const kpi = (ic, bg, label, v, sub) => `<div class="card kpi" style="min-height:0"><div class="kpi-h"><span>${label}</span><span class="kpi-ic" style="background:${bg}">${ic}</span></div><div class="kpi-v">${v}</div><div class="kpi-s">${sub}</div></div>`;
+
+  document.getElementById('content').innerHTML = `
+    <div class="dgrid" style="margin-bottom:16px">
+      ${kpi('🏭', 'var(--ac-soft)', 'Хөрөнгийн тоо', live.length, `${sum(live, a => +a.qty || 1)} ширхэг · ${assets.length - live.length} актлагдсан`)}
+      ${kpi('💵', 'rgba(34,197,94,.14)', 'Анхны өртөг', fmtShort(tCost) + '₮', fmt(tCost))}
+      ${kpi('📉', 'var(--or-soft)', 'Хуримтлагдсан элэгдэл', fmtShort(tAcc) + '₮', `${asOf.slice(0, 4)} онд: ${fmtShort(yearDep)}₮`)}
+      ${kpi('📘', 'var(--ac-soft)', 'Үлдэгдэл өртөг', fmtShort(tBook) + '₮', `анхны өртгийн ${tCost ? Math.round(tBook / tCost * 100) : 0}% · ${esc(asOf)}-ны байдлаар`)}
+    </div>
+    <div class="tbar">
+      <input placeholder="🔍 Нэр, дугаар, серийн №, хариуцагч..." value="${esc(_aF.q)}" oninput="_aF.q=this.value;clearTimeout(window._aqt);window._aqt=setTimeout(rAssetsKeep,250)" style="width:250px" id="aq-in">
+      <select onchange="_aF.cls=this.value;rAssets()"><option value="">Бүх ангилал</option>${assetCls().map(c => `<option${c.name === _aF.cls ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <select onchange="_aF.st=this.value;rAssets()">${[['active', 'Идэвхтэй'], ['all', 'Бүгд'], ...Object.entries(ASTAT).map(([k, v]) => [k, v[0]])].map(([k, v]) => `<option value="${k}"${_aF.st === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      <select onchange="_aF.loc=this.value;rAssets()"><option value="">Бүх байршил</option>${usedLocs.map(l => `<option${l === _aF.loc ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500">Огноогоор <input type="date" value="${esc(asOf)}" onchange="_aF.asOf=this.value;rAssets()" style="width:150px"></label>
+      <div class="sp"></div>
+      <button class="btn bd bsm" onclick="exportAssets()">📊 Excel</button>
+      <button class="btn bd bsm" onclick="printAssetRegister()">🖨 Бүртгэлийн дэвтэр</button>
+      <button class="btn bd bsm" onclick="printLabels(assetFiltered().map(assetLabel))">🏷 Шошго</button>
+      <button class="btn bd bsm" onclick="openAssetFromItems()">📦 Бараанаас бүртгэх</button>
+      <button class="btn bp" onclick="openAssetForm()">+ Хөрөнгө нэмэх</button>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      ${list.length ? `<table><thead><tr><th>Дугаар</th><th>Хөрөнгө</th><th>Ангилал</th><th>Худалдан авсан</th><th style="text-align:right">Анхны өртөг</th><th style="text-align:right">Элэгдэл</th><th style="text-align:right;min-width:130px">Үлдэгдэл өртөг</th><th>Хариуцагч · байршил</th><th>Төлөв</th></tr></thead><tbody>
+      ${list.map(a => { const d = D(a), [sl, sc, sb] = ASTAT[a.status] || ASTAT.use; return `<tr style="cursor:pointer" onclick="showAsset(${a.id})">
+        <td style="font:600 12px Consolas,monospace;white-space:nowrap">${esc(a.no)}</td>
+        <td style="font-weight:600">${esc(a.name)}${+a.qty > 1 ? ` <span style="color:var(--mu);font-weight:400">×${a.qty}</span>` : ''}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc([a.model, a.serial ? '№ ' + a.serial : ''].filter(Boolean).join(' · '))}</div></td>
+        <td style="font-size:12px">${esc(a.cls)}<div style="font-size:11px;color:var(--mu)">${d.life} жил</div></td>
+        <td style="font-size:12px;white-space:nowrap">${esc(a.date || '')}<div style="color:var(--mu)">${a.date ? ageText(a.date, asOf) : ''}</div></td>
+        <td style="text-align:right;white-space:nowrap">${fmt(d.cost)}</td>
+        <td style="text-align:right;white-space:nowrap;color:var(--or)">${d.acc ? '−' + fmt(Math.round(d.acc)) : '0₮'}</td>
+        <td style="text-align:right;white-space:nowrap;font-weight:700">${fmt(Math.round(d.book))}<div class="pbar"><i style="width:${Math.max(2, (1 - d.pct) * 100)}%;background:${d.done ? 'var(--mu)' : ''}"></i></div></td>
+        <td style="font-size:12px">${a.resp ? '👷 ' + esc(a.resp) : '<span style="color:var(--mu)">—</span>'}<div style="color:var(--mu)">${esc(a.loc || '')}</div></td>
+        <td><span class="badge" style="background:${sb};color:${sc}">${sl}</span></td>
+      </tr>`; }).join('')}
+      <tr style="font-weight:800;background:var(--s2)"><td colspan="4">Нийт (${list.length})</td>
+        <td style="text-align:right">${fmt(sum(list, a => D(a).cost))}</td><td style="text-align:right;color:var(--or)">−${fmt(Math.round(sum(list, a => D(a).acc)))}</td>
+        <td style="text-align:right">${fmt(Math.round(sum(list, a => D(a).book)))}</td><td colspan="2"></td></tr>
+      </tbody></table>` : `<div class="empty"><div class="ei">🏭</div>${assets.length ? 'Шүүлтүүрт тохирох хөрөнгө алга' : 'Үндсэн хөрөнгө бүртгэгдээгүй байна.<br>«+ Хөрөнгө нэмэх» эсвэл «📦 Бараанаас бүртгэх» дарна уу.'}</div>`}
+    </div>
+    <div class="dgrid" style="margin-top:16px">
+      <div class="card span2">
+        <div class="card-h"><div class="sec-title">Ангиллаар (үлдэгдэл өртөг)</div></div>
+        ${segs.length ? `<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><div class="chart">${svgDonut(segs, fmtShort(tBook) + '₮', 'үлдэгдэл')}</div>
+          <div class="legend" style="flex:1;min-width:200px">${segs.map(s => `<div class="li"><span class="dot" style="background:${s.color}"></span>${esc(s.label)}<span class="lv">${fmtShort(s.value)}₮ · ${tBook ? Math.round(s.value / tBook * 100) : 0}%</span></div>`).join('')}</div></div>`
+          : '<div class="empty" style="padding:24px">Мэдээлэл алга</div>'}
+      </div>
+      <div class="card span2">
+        <div class="card-h"><div class="sec-title">⚠ Анхаарах (${warn.length})</div></div>
+        ${warn.slice(0, 8).map(([ic, a, t]) => `<div class="rowi" style="cursor:pointer;font-size:13px" onclick="showAsset(${a.id})">${ic} <b>${esc(a.no)}</b> ${esc(a.name)} — <span style="color:var(--mu)">${t}</span></div>`).join('') || '<div class="empty" style="padding:24px"><div class="ei">✅</div>Анхаарах зүйл алга</div>'}
+        ${warn.length > 8 ? `<div style="font-size:12px;color:var(--mu);margin-top:6px">+${warn.length - 8} бусад</div>` : ''}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="sec-title">⚙ Ангилал ба ашиглах хугацаа</div>
+      <div style="font-size:11px;color:var(--mu);margin:-4px 0 10px">Шинээр бүртгэх хөрөнгөд анхдагчаар орно. Хуучин хөрөнгийн хугацааг тус бүрээр нь засна. Нягтлан бодогчийн бодлого, татварын хуультай тулгаж тохируулна уу.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 18px">
+        ${assetCls().map((c, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="flex:1">${esc(c.name)}</span><input type="number" min="0" step="0.5" value="${c.life}" onchange="company.assetCls[${i}].life=Math.max(0,+this.value||0);save_all();toast('Хадгалагдлаа')" style="width:70px;padding:5px 8px"> жил</div>`).join('')}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px;max-width:420px"><input id="newacls" placeholder="Шинэ ангилал"><input id="newalife" type="number" min="0" value="10" style="width:80px"><button class="btn bd bsm" onclick="const n=document.getElementById('newacls').value.trim();if(n&&!assetCls().some(c=>c.name===n)){assetCls().push({name:n,life:+document.getElementById('newalife').value||10});save_all();rAssets();}">+ Нэмэх</button></div>
+    </div>`;
+}
+function rAssetsKeep() { const pos = document.getElementById('aq-in')?.selectionStart; rAssets(); const el = document.getElementById('aq-in'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
+function assetLabel(a) { return { id: a.id, name: a.name, sku: a.no, cat: a.cls, loc: [a.loc, a.serial ? '№' + a.serial : ''].filter(Boolean).join(' · ') }; }
+
+function openAssetForm(a, preset) {
+  a = a || null; const v = Object.assign({ qty: 1, status: 'use', date: todayISO(), cls: assetCls()[1]?.name || assetCls()[0].name, salvage: 0, loc: 'Үйлдвэр' }, preset || {}, a || {});
+  if (v.life == null) v.life = clsLife(v.cls);
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:680px">
+    <h3>${a ? '✏ Хөрөнгө засах · ' + esc(a.no) : '🏭 Үндсэн хөрөнгө бүртгэх'}</h3>
+    <div class="fg">
+      <div class="fgr full"><label>Агуулахын бараатай холбох <span style="font-weight:400;color:var(--mu)">(заавал биш — нэр, үнийг бөглөнө)</span></label>
+        <select id="as-item" onchange="assetFromItem()"><option value="">— холбохгүй —</option>${items.filter(i => !i.archived).map(i => `<option value="${i.id}"${+v.itemId === i.id ? ' selected' : ''}>${esc(i.name)} · ${fmt(i.price)}</option>`).join('')}</select></div>
+      <div class="fgr full"><label>Хөрөнгийн нэр <span style="color:#dc2626">*</span></label><input id="as-name" value="${esc(v.name || '')}" placeholder="Жш: Гагнуурын аппарат Lincoln 400A"></div>
+      <div class="fgr"><label>Ангилал</label><select id="as-cls" onchange="document.getElementById('as-life').value=clsLife(this.value)">${assetCls().map(c => `<option${c.name === v.cls ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Төлөв</label><select id="as-st">${Object.entries(ASTAT).filter(([k]) => k !== 'disposed' || a?.status === 'disposed').map(([k, s]) => `<option value="${k}"${v.status === k ? ' selected' : ''}>${s[0]}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Марк, модель</label><input id="as-model" value="${esc(v.model || '')}" placeholder="Жш: Lincoln Invertec V350"></div>
+      <div class="fgr"><label>Серийн / үйлдвэрийн №</label><input id="as-serial" value="${esc(v.serial || '')}"></div>
+      <div class="fgr"><label>📅 Худалдан авсан огноо <span style="color:#dc2626">*</span></label><input id="as-date" type="date" value="${esc(v.date || '')}"></div>
+      <div class="fgr"><label>Нийлүүлэгч</label><input id="as-sup" list="as-sup-dl" value="${esc(v.supplier || '')}"><datalist id="as-sup-dl">${suppliers.map(s => `<option value="${esc(s.name || '')}">`).join('')}</datalist></div>
+      <div class="fgr"><label>💵 Нэгж үнэ (₮) <span style="color:#dc2626">*</span></label><input id="as-price" type="number" min="0" step="any" value="${v.unitPrice ?? ''}" oninput="assetTotal()"></div>
+      <div class="fgr"><label>Тоо ширхэг</label><input id="as-qty" type="number" min="1" step="1" value="${v.qty}" oninput="assetTotal()"></div>
+      <div class="fgr"><label>Нэхэмжлэх / баримтын №</label><input id="as-inv" value="${esc(v.invoice || '')}"></div>
+      <div class="fgr"><label>Анхны өртөг (нийт)</label><div id="as-total" style="font-size:18px;font-weight:800;padding:6px 0"></div></div>
+      <div class="fgr"><label>Ашиглах хугацаа (жил)</label><input id="as-life" type="number" min="0" step="0.5" value="${v.life}"></div>
+      <div class="fgr"><label>Үлдэх өртөг (₮)</label><input id="as-salv" type="number" min="0" step="any" value="${v.salvage || 0}"></div>
+      <div class="fgr"><label>📍 Байршил</label><input id="as-loc" list="as-loc-dl" value="${esc(v.loc || '')}"><datalist id="as-loc-dl">${[...new Set([...ALOC, ...assets.map(x => x.loc).filter(Boolean)])].map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+      <div class="fgr"><label>👷 Хариуцагч</label><input id="as-resp" list="emp-dl" autocomplete="off" value="${esc(v.resp || '')}">${empDatalist()}</div>
+      <div class="fgr full"><label>Тайлбар</label><textarea id="as-note" style="min-height:50px">${esc(v.note || '')}</textarea></div>
+    </div>
+    <div class="mact"><button class="btn bp" onclick="doSaveAsset(${a ? a.id : 'null'})">💾 Хадгалах</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov); assetTotal();
+}
+function assetTotal() {
+  const t = (parseFloat(document.getElementById('as-price')?.value) || 0) * (parseFloat(document.getElementById('as-qty')?.value) || 1);
+  const el = document.getElementById('as-total'); if (el) el.textContent = fmt(t);
+}
+function assetFromItem() {
+  const it = items.find(i => i.id === +document.getElementById('as-item').value); if (!it) return;
+  const f = (id, val) => { const el = document.getElementById(id); if (el && !el.value) el.value = val; };
+  f('as-name', it.name); document.getElementById('as-price').value = it.price;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(it.date || '')) document.getElementById('as-date').value = it.date;
+  if (it.supplier) f('as-sup', it.supplier);
+  assetTotal();
+}
+function doSaveAsset(editId) {
+  const g = id => document.getElementById(id)?.value?.trim() ?? '';
+  const name = g('as-name'), date = g('as-date'), price = parseFloat(g('as-price'));
+  if (!name) { alert('Хөрөнгийн нэр оруулна уу!'); return; }
+  if (!date) { alert('Худалдан авсан огноо оруулна уу!'); return; }
+  if (isNaN(price) || price < 0) { alert('Нэгж үнэ оруулна уу!'); return; }
+  const resp = rememberEmp(g('as-resp'));
+  const rec = { name, cls: g('as-cls'), status: g('as-st') || 'use', model: g('as-model'), serial: g('as-serial'), date, supplier: g('as-sup'),
+    unitPrice: price, qty: Math.max(1, parseInt(g('as-qty')) || 1), invoice: g('as-inv'), life: parseFloat(g('as-life')) || clsLife(g('as-cls')),
+    salvage: Math.max(0, parseFloat(g('as-salv')) || 0), loc: g('as-loc'), resp, note: g('as-note'), itemId: +g('as-item') || null };
+  if (editId) {
+    const a = assets.find(x => x.id === editId); if (!a) return;
+    const ch = [];
+    if (a.loc !== rec.loc) ch.push(`байршил: ${a.loc || '—'} → ${rec.loc || '—'}`);
+    if (a.resp !== rec.resp) ch.push(`хариуцагч: ${a.resp || '—'} → ${rec.resp || '—'}`);
+    if (a.status !== rec.status) ch.push(`төлөв: ${ASTAT[a.status]?.[0]} → ${ASTAT[rec.status]?.[0]}`);
+    Object.assign(a, rec);
+    if (ch.length) (a.events = a.events || []).unshift({ id: gid(), date: todayISO(), type: 'Өөрчлөлт', text: ch.join('; ') });
+    toast('Хадгалагдлаа');
+  } else {
+    assets.push(Object.assign({ id: gid(), no: nextAssetNo(), created: todayISO(), events: [{ id: gid(), date: todayISO(), type: 'Бүртгэсэн', text: '' }] }, rec));
+    toast('🏭 Бүртгэгдлээ');
+  }
+  save_all(); closeM(); if (view === 'assets') rAssets();
+  if (editId) showAsset(editId);
+}
+
+function showAsset(id) {
+  const a = assets.find(x => x.id === id); if (!a) return;
+  if (document.querySelector('.mov')) closeM();
+  const asOf = (view === 'assets' && _aF.asOf) || todayISO(), d = depr(a, asOf), [sl, sc, sb] = ASTAT[a.status] || ASTAT.use;
+  const endDate = (() => { const e = new Date(a.date + 'T12:00:00'); e.setMonth(e.getMonth() + Math.round(d.life * 12)); return e.toISOString().slice(0, 10); })();
+  // Жил бүрийн элэгдлийн хуваарь
+  const sched = []; const y1 = +a.date.slice(0, 4), y2 = Math.min(+endDate.slice(0, 4), y1 + 60);
+  for (let y = y1; y <= y2; y++) {
+    const s = depr(a, y === y1 ? a.date : (y - 1) + '-12-31'), e = depr(a, y + '-12-31');
+    sched.push({ y, open: y === y1 ? d.cost : s.book, dep: e.acc - (y === y1 ? 0 : s.acc), acc: e.acc, close: e.book });
+  }
+  const repairCost = (a.events || []).reduce((s, e) => s + (+e.cost || 0), 0);
+  const info = [['Ангилал', a.cls], ['Марк, модель', a.model], ['Серийн №', a.serial], ['Худалдан авсан', a.date + ' · ' + ageText(a.date)], ['Нийлүүлэгч', a.supplier], ['Баримтын №', a.invoice],
+    ['Нэгж үнэ × тоо', fmt(a.unitPrice) + ' × ' + a.qty], ['Байршил', a.loc], ['Хариуцагч', a.resp], ['Ашиглах хугацаа', d.life + ' жил (' + endDate + ' хүртэл)'], ['Үлдэх өртөг', fmt(+a.salvage || 0)], ['Засварын зардал', repairCost ? fmt(repairCost) : '']]
+    .filter(r => r[1]);
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.onclick = e => { if (e.target === ov) closeM(); };
+  ov.innerHTML = `<div class="modal" style="width:820px;max-height:88vh;overflow-y:auto;padding-top:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 26px 14px;position:sticky;top:0;background:var(--wh);z-index:10;border-bottom:1px solid var(--br);margin:0 -26px 16px">
+      <div><div style="font:600 12px Consolas,monospace;color:var(--mu)">${esc(a.no)}</div><h3 style="margin:2px 0 0;font-size:19px">${esc(a.name)} <span class="badge" style="background:${sb};color:${sc};vertical-align:middle">${sl}</span></h3></div>
+      <button onclick="closeM()" style="background:var(--s3);border:none;font-size:16px;cursor:pointer;color:var(--mu);width:32px;height:32px;border-radius:50%">✕</button>
+    </div>
+    <div class="dgrid" style="grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+      ${[['Анхны өртөг', fmt(d.cost), ''], ['Сарын элэгдэл', fmt(Math.round(d.monthly)), 'жилд ' + fmtShort(d.monthly * 12) + '₮'], ['Хуримтлагдсан', fmt(Math.round(d.acc)), d.months + ' сар'], ['Үлдэгдэл өртөг', fmt(Math.round(d.book)), Math.round((1 - d.pct) * 100) + '%']]
+        .map(([l, v, s]) => `<div style="background:var(--s2);border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:var(--mu)">${l}</div><div style="font-size:17px;font-weight:800;margin-top:3px">${v}</div><div style="font-size:11px;color:var(--mu)">${s}</div></div>`).join('')}
+    </div>
+    <div class="pbar" style="height:8px;margin-bottom:16px"><i style="width:${Math.max(1, (1 - d.pct) * 100)}%"></i></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;margin-bottom:14px">
+      ${info.map(([k, v]) => `<div style="display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--br)"><span style="color:var(--mu);width:130px;flex-shrink:0">${k}</span><b style="font-weight:600">${esc(v)}</b></div>`).join('')}
+    </div>
+    ${a.note ? `<div style="font-size:13px;background:var(--s2);border-radius:10px;padding:10px 14px;margin-bottom:14px">${esc(a.note)}</div>` : ''}
+    ${a.status === 'disposed' ? `<div class="wbox" style="font-size:13px">❌ ${esc(a.disposedDate || '')}-нд актлагдсан. ${esc(a.disposeNote || '')}</div>` : ''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px">
+      <button class="btn bp bsm" onclick="closeM();openAssetForm(assets.find(x=>x.id===${a.id}))">✏ Засах</button>
+      <button class="btn bd bsm" onclick="printAssetCard(${a.id})">🖨 Хөрөнгийн карт</button>
+      <button class="btn bd bsm" onclick="printLabels([assetLabel(assets.find(x=>x.id===${a.id}))])">🏷 Шошго</button>
+      ${a.status !== 'disposed' ? `<button class="btn bd bsm" onclick="openDispose(${a.id})">❌ Актлах</button>` : ''}
+      <div class="sp"></div>
+      <button class="btn br2 bsm" onclick="delAsset(${a.id})">🗑 Устгах</button>
+    </div>
+    <div class="sec-title">📉 Элэгдлийн хуваарь <span style="font-weight:400;font-size:12px;color:var(--mu)">· шулуун шугамын арга, сарын дараагаас</span></div>
+    <div style="max-height:230px;overflow:auto;border:1px solid var(--br);border-radius:12px;margin-bottom:18px">
+      <table><thead><tr><th>Он</th><th style="text-align:right">Эхний үлдэгдэл</th><th style="text-align:right">Элэгдэл</th><th style="text-align:right">Хуримтлагдсан</th><th style="text-align:right">Эцсийн үлдэгдэл</th></tr></thead><tbody>
+      ${sched.map(r => `<tr${String(r.y) === asOf.slice(0, 4) ? ' style="background:var(--ac-soft)"' : ''}><td>${r.y}</td><td style="text-align:right">${fmt(Math.round(r.open))}</td><td style="text-align:right;color:var(--or)">${fmt(Math.round(r.dep))}</td><td style="text-align:right">${fmt(Math.round(r.acc))}</td><td style="text-align:right;font-weight:700">${fmt(Math.round(r.close))}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+    <div class="sec-title">🗂 Түүх (засвар, шилжүүлэг)</div>
+    ${a.status !== 'disposed' ? `<div style="display:grid;grid-template-columns:150px 140px 1fr 110px auto;gap:6px;margin-bottom:10px;align-items:end">
+      <select id="ev-type" onchange="document.getElementById('ev-mv').style.display=['Шилжүүлэг','Хариуцагч солих'].includes(this.value)?'grid':'none'">${AEV.map(t => `<option>${t}</option>`).join('')}</select>
+      <input id="ev-date" type="date" value="${todayISO()}">
+      <input id="ev-text" placeholder="Юу хийсэн, хэн хийсэн...">
+      <input id="ev-cost" type="number" min="0" placeholder="Зардал ₮">
+      <button class="btn bp bsm" onclick="addAssetEvent(${a.id})">+ Нэмэх</button>
+    </div>
+    <div id="ev-mv" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+      <input id="ev-loc" list="as-loc-dl2" placeholder="Шинэ байршил (${esc(a.loc || '—')})"><datalist id="as-loc-dl2">${ALOC.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+      <input id="ev-resp" list="emp-dl" placeholder="Шинэ хариуцагч (${esc(a.resp || '—')})">${empDatalist()}
+    </div>` : ''}
+    ${(a.events || []).map(e => `<div class="rowi" style="display:flex;gap:10px;font-size:13px"><span style="color:var(--mu);white-space:nowrap;width:86px">${esc(e.date)}</span><b style="white-space:nowrap">${esc(e.type)}</b><span style="flex:1">${esc(e.text || '')}</span>${e.cost ? `<span style="white-space:nowrap;color:var(--or)">${fmt(e.cost)}</span>` : ''}</div>`).join('') || '<div style="color:var(--mu);font-size:13px">Түүх хоосон</div>'}
+  </div>`;
+  document.body.appendChild(ov);
+}
+function addAssetEvent(id) {
+  const a = assets.find(x => x.id === id); if (!a) return;
+  const type = document.getElementById('ev-type').value, date = document.getElementById('ev-date').value || todayISO();
+  let text = document.getElementById('ev-text').value.trim(); const cost = parseFloat(document.getElementById('ev-cost').value) || 0;
+  const nl = document.getElementById('ev-loc')?.value.trim(), nr = document.getElementById('ev-resp')?.value.trim();
+  const ch = [];
+  if (nl && nl !== a.loc) { ch.push(`байршил: ${a.loc || '—'} → ${nl}`); a.loc = nl; }
+  if (nr && nr !== a.resp) { const r = rememberEmp(nr); ch.push(`хариуцагч: ${a.resp || '—'} → ${r}`); a.resp = r; }
+  if (type === 'Засвар үйлчилгээ' && a.status === 'repair' && /дууссан|хийгдсэн|засагдсан/i.test(text)) a.status = 'use';
+  text = [text, ...ch].filter(Boolean).join('; ');
+  if (!text && !cost) { alert('Тайлбар эсвэл зардал оруулна уу!'); return; }
+  (a.events = a.events || []).unshift({ id: gid(), date, type, text, cost });
+  a.events.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+  save_all(); showAsset(id); if (view === 'assets') rAssets();
+}
+function openDispose(id) {
+  const a = assets.find(x => x.id === id); if (!a) return; closeM();
+  const d = depr(a);
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:420px">
+    <h3>❌ Хөрөнгө актлах · ${esc(a.no)}</h3>
+    <div style="font-size:13px;margin-bottom:12px">${esc(a.name)}<br><span style="color:var(--mu)">Үлдэгдэл өртөг: <b>${fmt(Math.round(d.book))}</b> — акт хийснээр элэгдэл зогсоно.</span></div>
+    <div class="fg"><div class="fgr"><label>Огноо</label><input id="ds-date" type="date" value="${todayISO()}"></div>
+      <div class="fgr"><label>Шалтгаан</label><select id="ds-why"><option>Эвдэрсэн, засварлах боломжгүй</option><option>Бүрэн элэгдсэн</option><option>Гээгдсэн</option><option>Худалдсан</option><option>Бусад</option></select></div>
+      <div class="fgr full"><label>Тайлбар</label><input id="ds-note" placeholder="Комиссын шийдвэр, актын № ..."></div></div>
+    <div class="mact"><button class="btn br2" onclick="doDispose(${a.id})">Актлах</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function doDispose(id) {
+  const a = assets.find(x => x.id === id); if (!a) return;
+  a.status = 'disposed'; a.disposedDate = document.getElementById('ds-date').value || todayISO();
+  a.disposeNote = [document.getElementById('ds-why').value, document.getElementById('ds-note').value.trim()].filter(Boolean).join(' — ');
+  (a.events = a.events || []).unshift({ id: gid(), date: a.disposedDate, type: 'Акт', text: a.disposeNote + ` (үлдэгдэл өртөг ${fmt(Math.round(depr(a, a.disposedDate).book))})` });
+  save_all(); closeM(); toast('Актлагдлаа'); if (view === 'assets') rAssets();
+}
+function delAsset(id) {
+  const a = assets.find(x => x.id === id); if (!a) return;
+  if (!confirm(`${a.no} ${a.name}-г бүртгэлээс бүр мөсөн устгах уу?\n(Алдаатай бүртгэлд зориулсан. Ашиглалтаас гарсан бол «Актлах»-ыг ашиглана уу.)`)) return;
+  assets = assets.filter(x => x.id !== id); save_all(); closeM(); toast('Устгагдлаа', true); if (view === 'assets') rAssets();
+}
+
+// Бараанаас олноор бүртгэх
+function openAssetFromItems() {
+  const linked = new Set(assets.map(a => a.itemId).filter(Boolean));
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:760px">
+    <h3>📦 Агуулахын бараанаас хөрөнгө бүртгэх</h3>
+    <div style="font-size:12px;color:var(--mu);margin:-6px 0 12px">Сонгосон бараа хөрөнгийн бүртгэлд холбогдож орно. Агуулахын үлдэгдэл өөрчлөгдөхгүй.</div>
+    <div class="tbar" style="margin-bottom:10px">
+      <select id="fi-cat" onchange="fiRender()"><option value="">Бүх ангилал</option>${cats.map(c => `<option${toolCats().includes(c) ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500">Хөрөнгийн ангилал <select id="fi-cls">${assetCls().map(c => `<option${c.name === 'Багаж, хэрэгсэл' ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500"><input type="checkbox" id="fi-sep" style="width:auto"> Ширхэг бүрийг тусад нь</label>
+    </div>
+    <div id="fi-list" style="max-height:46vh;overflow:auto;border:1px solid var(--br);border-radius:12px"></div>
+    <div class="mact"><button class="btn bp" onclick="doAssetFromItems()">Бүртгэх</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  window._fiLinked = linked; fiRender();
+}
+function fiRender() {
+  const cat = document.getElementById('fi-cat').value, linked = window._fiLinked || new Set();
+  const list = items.filter(i => !i.archived && (!cat || i.cat === cat)).sort((a, b) => a.name.localeCompare(b.name, 'mn'));
+  document.getElementById('fi-list').innerHTML = list.length ? `<table><thead><tr><th style="width:30px"><input type="checkbox" onchange="document.querySelectorAll('.fichk:not(:disabled)').forEach(c=>c.checked=this.checked)" style="width:auto"></th><th>Бараа</th><th>Худалдан авсан</th><th style="text-align:right">Үнэ</th><th style="width:90px">Тоо</th></tr></thead><tbody>
+    ${list.map(i => `<tr${linked.has(i.id) ? ' style="opacity:.55"' : ''}>
+      <td><input type="checkbox" class="fichk" data-id="${i.id}" style="width:auto" ${linked.has(i.id) ? 'disabled' : ''}></td>
+      <td style="font-weight:600">${esc(i.name)}${linked.has(i.id) ? ' <span style="font-size:11px;color:var(--mu);font-weight:400">· бүртгэгдсэн</span>' : ''}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(i.cat)}</div></td>
+      <td><input type="date" class="fidate" data-id="${i.id}" value="${/^\d{4}-\d{2}-\d{2}$/.test(i.date || '') ? i.date : todayISO()}" style="padding:5px 8px"></td>
+      <td style="text-align:right;white-space:nowrap">${fmt(i.price)}</td>
+      <td><input type="number" class="fiqty" data-id="${i.id}" min="1" step="1" value="${Math.max(1, Math.round(i.qty) || 1)}" style="padding:5px 8px"></td>
+    </tr>`).join('')}</tbody></table>` : '<div class="empty">Бараа алга</div>';
+}
+function doAssetFromItems() {
+  const cls = document.getElementById('fi-cls').value, sep = document.getElementById('fi-sep').checked;
+  const sel = [...document.querySelectorAll('.fichk:checked')];
+  if (!sel.length) { alert('Бараа сонгоно уу!'); return; }
+  let n = 0;
+  sel.forEach(ch => {
+    const it = items.find(i => i.id === +ch.dataset.id); if (!it) return;
+    const qty = Math.max(1, parseInt(document.querySelector(`.fiqty[data-id="${it.id}"]`).value) || 1);
+    const date = document.querySelector(`.fidate[data-id="${it.id}"]`).value || todayISO();
+    const mk = q => { assets.push({ id: gid() + n, no: nextAssetNo(), created: todayISO(), itemId: it.id, name: it.name, cls, status: 'use', model: '', serial: '', date, supplier: it.supplier || '', unitPrice: +it.price || 0, qty: q, invoice: '', life: clsLife(cls), salvage: 0, loc: 'Агуулах', resp: '', note: it.sku ? 'SKU: ' + it.sku : '', events: [{ id: gid(), date: todayISO(), type: 'Бүртгэсэн', text: 'Агуулахын бараанаас' }] }); n++; };
+    if (sep && qty <= 100) for (let k = 0; k < qty; k++) mk(1); else mk(qty);
+  });
+  save_all(); closeM(); toast(`🏭 ${n} хөрөнгө бүртгэгдлээ`); rAssets();
+}
+
+function exportAssets() {
+  const asOf = _aF.asOf || todayISO();
+  const headers = ['Дугаар', 'Нэр', 'Ангилал', 'Марк/модель', 'Серийн №', 'Худалдан авсан', 'Нийлүүлэгч', 'Баримтын №', 'Нэгж үнэ', 'Тоо', 'Анхны өртөг', 'Ашиглах хугацаа (жил)', 'Үлдэх өртөг', 'Сарын элэгдэл', 'Хуримтлагдсан элэгдэл', 'Үлдэгдэл өртөг', 'Байршил', 'Хариуцагч', 'Төлөв', 'Тайлбар'];
+  const rows = assetFiltered().map(a => { const d = depr(a, asOf); return [a.no, a.name, a.cls, a.model || '', a.serial || '', a.date, a.supplier || '', a.invoice || '', a.unitPrice, a.qty, d.cost, d.life, +a.salvage || 0, Math.round(d.monthly), Math.round(d.acc), Math.round(d.book), a.loc || '', a.resp || '', ASTAT[a.status]?.[0] || '', a.note || '']; });
+  const e2 = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = [headers.map(e2).join(','), ...rows.map(r => r.map(e2).join(','))].join('\n');
+  const el = document.createElement('a');
+  el.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }));
+  el.download = `undsen_khurungu_${asOf}.csv`; el.click(); toast(`📊 ${rows.length} хөрөнгө экспортлогдлоо`);
+}
+function printAssetRegister() {
+  const asOf = _aF.asOf || todayISO(), list = assetFiltered();
+  let tc = 0, ta = 0;
+  const body = list.map((a, i) => { const d = depr(a, asOf); tc += d.cost; ta += d.acc; return `<tr><td>${i + 1}</td><td>${esc(a.no)}</td><td>${esc(a.name)}<div class="s">${esc([a.model, a.serial ? '№' + a.serial : ''].filter(Boolean).join(' · '))}</div></td><td>${esc(a.cls)}</td><td>${esc(a.date)}</td><td class="r">${a.qty}</td><td class="r">${fmt(d.cost)}</td><td class="r">${d.life}</td><td class="r">${fmt(Math.round(d.acc))}</td><td class="r"><b>${fmt(Math.round(d.book))}</b></td><td>${esc(a.loc || '')}</td><td>${esc(a.resp || '')}</td><td>${ASTAT[a.status]?.[0] || ''}</td></tr>`; }).join('');
+  const w = window.open('', '_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Үндсэн хөрөнгийн бүртгэл</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:"Segoe UI",sans-serif;padding:20px;font-size:11px}table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#f5f5f4;padding:5px 6px;border:1px solid #ccc;font-size:10px;text-align:left}td{padding:5px 6px;border:1px solid #ddd;vertical-align:top}.r{text-align:right;white-space:nowrap}.s{font-size:9px;color:#777}.tot td{font-weight:800;background:#f5f5f4}.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:30px;margin-top:40px}.sb{border-top:1px solid #333;padding-top:5px;text-align:center}@media print{button{display:none}}</style></head><body>'
+    + '<button onclick="window.print()" style="margin-bottom:12px;padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">Хэвлэх</button>'
+    + companyHeader()
+    + '<h2 style="margin:6px 0 2px">ҮНДСЭН ХӨРӨНГИЙН БҮРТГЭЛ</h2><div style="color:#666">' + esc(asOf) + '-ны байдлаар · ' + list.length + ' хөрөнгө' + (_aF.cls ? ' · ' + esc(_aF.cls) : '') + '</div>'
+    + '<table><thead><tr><th>#</th><th>Дугаар</th><th>Хөрөнгө</th><th>Ангилал</th><th>Огноо</th><th>Тоо</th><th>Анхны өртөг</th><th>Жил</th><th>Хур. элэгдэл</th><th>Үлдэгдэл өртөг</th><th>Байршил</th><th>Хариуцагч</th><th>Төлөв</th></tr></thead><tbody>' + body
+    + `<tr class="tot"><td colspan="6">НИЙТ</td><td class="r">${fmt(tc)}</td><td></td><td class="r">${fmt(Math.round(ta))}</td><td class="r">${fmt(Math.round(tc - ta))}</td><td colspan="3"></td></tr></tbody></table>`
+    + '<div class="sign"><div class="sb">Нягтлан бодогч</div><div class="sb">Нярав</div><div class="sb">Захирал</div></div></body></html>');
+  w.document.close();
+}
+function printAssetCard(id) {
+  const a = assets.find(x => x.id === id); if (!a) return;
+  const d = depr(a);
+  const rows = [['Дугаар', a.no], ['Нэр', a.name], ['Ангилал', a.cls], ['Марк, модель', a.model], ['Серийн №', a.serial], ['Худалдан авсан огноо', a.date], ['Нийлүүлэгч', a.supplier], ['Баримтын №', a.invoice], ['Нэгж үнэ × тоо', fmt(a.unitPrice) + ' × ' + a.qty], ['Анхны өртөг', fmt(d.cost)], ['Ашиглах хугацаа', d.life + ' жил'], ['Үлдэх өртөг', fmt(+a.salvage || 0)], ['Сарын элэгдэл', fmt(Math.round(d.monthly))], ['Хуримтлагдсан элэгдэл (' + todayISO() + ')', fmt(Math.round(d.acc))], ['Үлдэгдэл өртөг', fmt(Math.round(d.book))], ['Байршил', a.loc], ['Хариуцагч', a.resp], ['Төлөв', ASTAT[a.status]?.[0]]].filter(r => r[1]);
+  const w = window.open('', '_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(a.no) + '</title><style>body{font-family:"Segoe UI",sans-serif;padding:28px;max-width:760px;margin:auto;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:10px}td,th{padding:6px 9px;border:1px solid #ddd;text-align:left}th{background:#f5f5f4;font-size:11px}.k{width:40%;color:#555}.sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}.sb{border-top:1px solid #333;padding-top:5px;text-align:center}@media print{button{display:none}}</style></head><body>'
+    + '<button onclick="window.print()" style="margin-bottom:12px;padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">Хэвлэх</button>'
+    + companyHeader()
+    + `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:6px 0">ҮНДСЭН ХӨРӨНГИЙН КАРТ</h2><img src="${qrDataURL(a.no, 110)}" style="width:90px;height:90px;image-rendering:pixelated"></div>`
+    + '<table>' + rows.map(([k, v]) => `<tr><td class="k">${k}</td><td><b>${esc(v)}</b></td></tr>`).join('') + '</table>'
+    + ((a.events || []).length ? '<h3 style="margin:18px 0 4px">Түүх</h3><table><tr><th>Огноо</th><th>Төрөл</th><th>Тайлбар</th><th>Зардал</th></tr>' + a.events.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.type)}</td><td>${esc(e.text || '')}</td><td>${e.cost ? fmt(e.cost) : ''}</td></tr>`).join('') + '</table>' : '')
+    + '<div class="sign"><div class="sb">Хүлээлгэн өгсөн</div><div class="sb">Хүлээн авсан (хариуцагч)</div></div></body></html>');
+  w.document.close();
 }
 
 // ═══════════════════════════════════════════════════════
