@@ -4885,7 +4885,7 @@ function findByCode(code) {
 }
 function handleScan(code) {
   code = String(code || '').trim(); if (!code) return;
-  const as = assets.find(a => String(a.no || '').toLowerCase() === code.toLowerCase());
+  const as = findAssetByCode(code);
   if (as) { showAsset(as.id); return; }
   const it = findByCode(code);
   if (!it) { toast('▦ Олдсонгүй: ' + code, true); return; }
@@ -4934,8 +4934,8 @@ function printLabels(list) {
   if (!list || !list.length) { toast('Шошго хэвлэх бараа алга', true); return; }
   const logo = company.logo ? `<img src="${company.logo}" style="max-height:18px;max-width:80px;object-fit:contain">` : '';
   const cells = list.map(it => `<div class="lb">
-      <img class="qr" src="${qrDataURL(qrText(it), 150)}">
-      <div class="tx">${logo}<div class="nm">${esc(it.name)}</div><div class="code">${esc(qrText(it))}</div><div class="mt">${esc(it.cat || '')}${it.loc ? ' · ' + esc(it.loc) : ''}</div></div>
+      <img class="qr" src="${qrDataURL(it.qr || qrText(it), 150)}">
+      <div class="tx">${logo}<div class="nm">${esc(it.name)}</div><div class="code">${esc(it.code || qrText(it))}</div><div class="mt">${esc(it.cat || '')}${it.loc ? ' · ' + esc(it.loc) : ''}</div></div>
     </div>`).join('');
   const w = window.open('', '_blank');
   w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Шошго</title><style>'
@@ -4989,10 +4989,27 @@ function ageText(from, to) {
   const m = monthsBetween(from, to || todayISO()); const y = Math.floor(m / 12), r = m % 12;
   return (y ? y + ' жил ' : '') + (r || !y ? r + ' сар' : '');
 }
+// Дугаарлалт: КХ-ҮХ-043 (тохиргооноос угтвар, оронг өөрчилнө)
+const assetPrefix = () => company.assetPrefix ?? 'КХ-ҮХ-';
+const assetDigits = () => +company.assetDigits || 3;
+const assetNum = no => parseInt((String(no || '').match(/(\d+)\s*$/) || [])[1]) || 0;
 function nextAssetNo() {
-  const n = assets.reduce((mx, a) => Math.max(mx, parseInt(String(a.no || '').replace(/\D/g, '')) || 0), 0) + 1;
-  return 'UH-' + String(n).padStart(4, '0');
+  const n = assets.reduce((mx, a) => Math.max(mx, assetNum(a.no)), 0) + 1;
+  return assetPrefix() + String(n).padStart(assetDigits(), '0');
 }
+// QR-д латин үсгээр бичнэ (USB уншигч кирилл бичиж чаддаггүй): КХ-ҮХ-043 → KH-UH-043
+const TRL = { А:'A',Б:'B',В:'V',Г:'G',Д:'D',Е:'E',Ё:'YO',Ж:'J',З:'Z',И:'I',Й:'I',К:'K',Л:'L',М:'M',Н:'N',О:'O',Ө:'O',П:'P',Р:'R',С:'S',Т:'T',У:'U',Ү:'U',Ф:'F',Х:'H',Ц:'TS',Ч:'CH',Ш:'SH',Щ:'SH',Ъ:'',Ы:'Y',Ь:'',Э:'E',Ю:'YU',Я:'YA' };
+const assetQR = no => String(no || '').toUpperCase().split('').map(c => TRL[c] ?? c).join('');
+function findAssetByCode(code) {
+  const c = String(code || '').trim().toUpperCase(); if (!c) return null;
+  return assets.find(a => String(a.no || '').toUpperCase() === c || assetQR(a.no) === c) || null;
+}
+// v1.8.0-д үүссэн UH-0001 дугаарыг шинэ хэлбэрт нэг удаа шилжүүлнэ
+setTimeout(() => {
+  if (company.assetNoMigrated || !assets.some(a => /^UH-\d+$/.test(a.no || ''))) return;
+  assets.forEach(a => { if (/^UH-\d+$/.test(a.no || '')) a.no = assetPrefix() + String(assetNum(a.no)).padStart(assetDigits(), '0'); });
+  company.assetNoMigrated = true; save_all();
+}, 1500);
 
 let _aF = { q: '', cls: '', st: 'active', loc: '', asOf: '' };
 function assetFiltered() {
@@ -5037,6 +5054,8 @@ function rAssets() {
       <select onchange="_aF.loc=this.value;rAssets()"><option value="">Бүх байршил</option>${usedLocs.map(l => `<option${l === _aF.loc ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
       <label style="display:flex;align-items:center;gap:6px;font-weight:500">Огноогоор <input type="date" value="${esc(asOf)}" onchange="_aF.asOf=this.value;rAssets()" style="width:150px"></label>
       <div class="sp"></div>
+      <button class="btn bd bsm" onclick="exportAssetsJSON()" title="Хөрөнгийн бүртгэлийг JSON файлаар татах">⬇ JSON</button>
+      <button class="btn bd bsm" onclick="importAssetsJSON()" title="JSON файлаас хөрөнгө оруулах">⬆ JSON оруулах</button>
       <button class="btn bd bsm" onclick="exportAssets()">📊 Excel</button>
       <button class="btn bd bsm" onclick="printAssetRegister()">🖨 Бүртгэлийн дэвтэр</button>
       <button class="btn bd bsm" onclick="printLabels(assetFiltered().map(assetLabel))">🏷 Шошго</button>
@@ -5044,8 +5063,9 @@ function rAssets() {
       <button class="btn bp" onclick="openAssetForm()">+ Хөрөнгө нэмэх</button>
     </div>
     <div class="card" style="padding:0;overflow:auto">
-      ${list.length ? `<table><thead><tr><th>Дугаар</th><th>Хөрөнгө</th><th>Ангилал</th><th>Худалдан авсан</th><th style="text-align:right">Анхны өртөг</th><th style="text-align:right">Элэгдэл</th><th style="text-align:right;min-width:130px">Үлдэгдэл өртөг</th><th>Хариуцагч · байршил</th><th>Төлөв</th></tr></thead><tbody>
+      ${list.length ? `<table><thead><tr><th style="width:44px">QR</th><th>Дугаар</th><th>Хөрөнгө</th><th>Ангилал</th><th>Худалдан авсан</th><th style="text-align:right">Анхны өртөг</th><th style="text-align:right">Элэгдэл</th><th style="text-align:right;min-width:130px">Үлдэгдэл өртөг</th><th>Хариуцагч · байршил</th><th>Төлөв</th></tr></thead><tbody>
       ${list.map(a => { const d = D(a), [sl, sc, sb] = ASTAT[a.status] || ASTAT.use; return `<tr style="cursor:pointer" onclick="showAsset(${a.id})">
+        <td><img src="${qrDataURL(assetQR(a.no), 40)}" alt="" style="width:34px;height:34px;image-rendering:pixelated;border-radius:4px;background:#fff;padding:2px;display:block"></td>
         <td style="font:600 12px Consolas,monospace;white-space:nowrap">${esc(a.no)}</td>
         <td style="font-weight:600">${esc(a.name)}${+a.qty > 1 ? ` <span style="color:var(--mu);font-weight:400">×${a.qty}</span>` : ''}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc([a.model, a.serial ? '№ ' + a.serial : ''].filter(Boolean).join(' · '))}</div></td>
         <td style="font-size:12px">${esc(a.cls)}<div style="font-size:11px;color:var(--mu)">${d.life} жил</div></td>
@@ -5056,7 +5076,7 @@ function rAssets() {
         <td style="font-size:12px">${a.resp ? '👷 ' + esc(a.resp) : '<span style="color:var(--mu)">—</span>'}<div style="color:var(--mu)">${esc(a.loc || '')}</div></td>
         <td><span class="badge" style="background:${sb};color:${sc}">${sl}</span></td>
       </tr>`; }).join('')}
-      <tr style="font-weight:800;background:var(--s2)"><td colspan="4">Нийт (${list.length})</td>
+      <tr style="font-weight:800;background:var(--s2)"><td colspan="5">Нийт (${list.length})</td>
         <td style="text-align:right">${fmt(sum(list, a => D(a).cost))}</td><td style="text-align:right;color:var(--or)">−${fmt(Math.round(sum(list, a => D(a).acc)))}</td>
         <td style="text-align:right">${fmt(Math.round(sum(list, a => D(a).book)))}</td><td colspan="2"></td></tr>
       </tbody></table>` : `<div class="empty"><div class="ei">🏭</div>${assets.length ? 'Шүүлтүүрт тохирох хөрөнгө алга' : 'Үндсэн хөрөнгө бүртгэгдээгүй байна.<br>«+ Хөрөнгө нэмэх» эсвэл «📦 Бараанаас бүртгэх» дарна уу.'}</div>`}
@@ -5080,11 +5100,18 @@ function rAssets() {
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 18px">
         ${assetCls().map((c, i) => `<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="flex:1">${esc(c.name)}</span><input type="number" min="0" step="0.5" value="${c.life}" onchange="company.assetCls[${i}].life=Math.max(0,+this.value||0);save_all();toast('Хадгалагдлаа')" style="width:70px;padding:5px 8px"> жил</div>`).join('')}
       </div>
+      <div style="border-top:1px solid var(--br);margin-top:14px;padding-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px">
+        <b>Дугаарлалт</b> угтвар <input id="apfx" value="${esc(assetPrefix())}" style="width:110px;padding:5px 8px">
+        орон <input id="adig" type="number" min="1" max="8" value="${assetDigits()}" style="width:60px;padding:5px 8px">
+        <span style="color:var(--mu)">→ дараагийн: <b id="anext">${esc(nextAssetNo())}</b> · QR: ${esc(assetQR(nextAssetNo()))}</span>
+        <button class="btn bd bsm" onclick="company.assetPrefix=document.getElementById('apfx').value;company.assetDigits=Math.max(1,+document.getElementById('adig').value||3);save_all();rAssets();toast('Хадгалагдлаа')">Хадгалах</button>
+        <button class="btn bd bsm" onclick="renumberAssets()" title="Бүх хөрөнгийн дугаарын угтвар, оронг шинэ тохиргоонд тааруулна (дугаарын тоо хэвээр)">↻ Бүгдийг шинэчлэх</button>
+      </div>
       <div style="display:flex;gap:6px;margin-top:10px;max-width:420px"><input id="newacls" placeholder="Шинэ ангилал"><input id="newalife" type="number" min="0" value="10" style="width:80px"><button class="btn bd bsm" onclick="const n=document.getElementById('newacls').value.trim();if(n&&!assetCls().some(c=>c.name===n)){assetCls().push({name:n,life:+document.getElementById('newalife').value||10});save_all();rAssets();}">+ Нэмэх</button></div>
     </div>`;
 }
 function rAssetsKeep() { const pos = document.getElementById('aq-in')?.selectionStart; rAssets(); const el = document.getElementById('aq-in'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
-function assetLabel(a) { return { id: a.id, name: a.name, sku: a.no, cat: a.cls, loc: [a.loc, a.serial ? '№' + a.serial : ''].filter(Boolean).join(' · ') }; }
+function assetLabel(a) { return { id: a.id, name: a.name, code: a.no, qr: assetQR(a.no), cat: a.cls, loc: [a.loc, a.resp ? '👷 ' + a.resp : '', a.serial ? '№' + a.serial : ''].filter(Boolean).join(' · ') }; }
 
 function openAssetForm(a, preset) {
   a = a || null; const v = Object.assign({ qty: 1, status: 'use', date: todayISO(), cls: assetCls()[1]?.name || assetCls()[0].name, salvage: 0, loc: 'Үйлдвэр' }, preset || {}, a || {});
@@ -5174,7 +5201,10 @@ function showAsset(id) {
   ov.onclick = e => { if (e.target === ov) closeM(); };
   ov.innerHTML = `<div class="modal" style="width:820px;max-height:88vh;overflow-y:auto;padding-top:0">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 26px 14px;position:sticky;top:0;background:var(--wh);z-index:10;border-bottom:1px solid var(--br);margin:0 -26px 16px">
-      <div><div style="font:600 12px Consolas,monospace;color:var(--mu)">${esc(a.no)}</div><h3 style="margin:2px 0 0;font-size:19px">${esc(a.name)} <span class="badge" style="background:${sb};color:${sc};vertical-align:middle">${sl}</span></h3></div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <img src="${qrDataURL(assetQR(a.no), 80)}" title="QR: ${esc(assetQR(a.no))}" style="width:64px;height:64px;image-rendering:pixelated;background:#fff;border-radius:8px;padding:3px;border:1px solid var(--br)">
+        <div><div style="font:700 13px Consolas,monospace;color:var(--ac-tx)">${esc(a.no)}</div><h3 style="margin:2px 0 0;font-size:19px">${esc(a.name)} <span class="badge" style="background:${sb};color:${sc};vertical-align:middle">${sl}</span></h3></div>
+      </div>
       <button onclick="closeM()" style="background:var(--s3);border:none;font-size:16px;cursor:pointer;color:var(--mu);width:32px;height:32px;border-radius:50%">✕</button>
     </div>
     <div class="dgrid" style="grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
@@ -5259,6 +5289,66 @@ function delAsset(id) {
   assets = assets.filter(x => x.id !== id); save_all(); closeM(); toast('Устгагдлаа', true); if (view === 'assets') rAssets();
 }
 
+function renumberAssets() {
+  company.assetPrefix = document.getElementById('apfx')?.value ?? assetPrefix();
+  company.assetDigits = Math.max(1, +document.getElementById('adig')?.value || assetDigits());
+  if (!confirm(`Бүх хөрөнгийн дугаарыг «${assetPrefix()}${'0'.repeat(assetDigits() - 1)}1» хэлбэрт шилжүүлэх үү?\nДугаарын тоо хэвээр үлдэнэ. Хэвлэсэн шошгыг дахин хэвлэх шаардлагатай.`)) return;
+  assets.forEach(a => { const n = assetNum(a.no); if (n) a.no = assetPrefix() + String(n).padStart(assetDigits(), '0'); });
+  save_all(); rAssets(); toast('Дугаар шинэчлэгдлээ');
+}
+
+// ── JSON татах / оруулах ──
+function exportAssetsJSON() {
+  const data = { type: 'agulah-assets', version: 1, exported: new Date().toISOString(), company: company.name || '', prefix: assetPrefix(), assetCls: assetCls(), assets };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = `undsen_khurungu_${todayISO()}.json`; a.click();
+  toast(`⬇ ${assets.length} хөрөнгө JSON файлаар татагдлаа`);
+}
+function importAssetsJSON() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      let d; try { d = JSON.parse(rd.result); } catch (e) { alert('JSON файл уншигдсангүй: ' + e.message); return; }
+      const list = Array.isArray(d) ? d : Array.isArray(d.assets) ? d.assets : null;
+      if (!list) { alert('Энэ файлд хөрөнгийн жагсаалт (assets) алга.\nАгуулахын бүтэн нөөц бол «Нөөцлөлт» цэсээр оруулна уу.'); return; }
+      const clean = list.filter(x => x && String(x.name || '').trim());
+      const byNo = new Map(assets.map(a => [String(a.no || '').toUpperCase(), a]));
+      const upd = clean.filter(x => x.no && byNo.has(String(x.no).toUpperCase())).length;
+      const add = clean.length - upd;
+      if (!clean.length) { alert('Нэртэй хөрөнгө олдсонгүй.'); return; }
+      if (!confirm(`${f.name}\n\n${clean.length} хөрөнгө: ${add} шинэ, ${upd} одоо байгаа (ижил дугаартай) — шинэчлэгдэнэ.${list.length - clean.length ? `\n${list.length - clean.length} нэргүй мөр алгасна.` : ''}\n\nОруулах уу?`)) return;
+      // Ангиллыг нэмнэ
+      (d.assetCls || []).forEach(c => { if (c && c.name && !assetCls().some(x => x.name === c.name)) assetCls().push({ name: c.name, life: +c.life || 10 }); });
+      const ids = new Set(assets.map(a => a.id));
+      clean.forEach(x => {
+        const r = {
+          name: String(x.name).trim(), cls: x.cls || 'Бусад', status: ASTAT[x.status] ? x.status : 'use', model: x.model || '', serial: x.serial || '',
+          date: /^\d{4}-\d{2}-\d{2}/.test(x.date || '') ? String(x.date).slice(0, 10) : todayISO(), supplier: x.supplier || '',
+          unitPrice: +x.unitPrice || (+x.cost && +x.qty ? +x.cost / +x.qty : +x.cost) || 0, qty: Math.max(1, parseInt(x.qty) || 1), invoice: x.invoice || '',
+          life: +x.life || clsLife(x.cls), salvage: +x.salvage || 0, loc: x.loc || '', resp: x.resp ? rememberEmp(x.resp) : '', note: x.note || '',
+          itemId: x.itemId || null, events: Array.isArray(x.events) ? x.events : [], disposedDate: x.disposedDate || '', disposeNote: x.disposeNote || '',
+        };
+        if (!assetCls().some(c => c.name === r.cls)) assetCls().push({ name: r.cls, life: r.life || 10 });
+        const ex = x.no && byNo.get(String(x.no).toUpperCase());
+        if (ex) { Object.assign(ex, r); (ex.events = ex.events || []).unshift({ id: gid(), date: todayISO(), type: 'Өөрчлөлт', text: 'JSON файлаас шинэчилсэн' }); }
+        else {
+          let id = x.id && !ids.has(x.id) ? x.id : gid(); while (ids.has(id)) id++;
+          ids.add(id);
+          const na = Object.assign({ id, no: x.no || nextAssetNo(), created: todayISO() }, r);
+          if (!na.events.length) na.events = [{ id: gid(), date: todayISO(), type: 'Бүртгэсэн', text: 'JSON файлаас' }];
+          assets.push(na); byNo.set(String(na.no).toUpperCase(), na);
+        }
+      });
+      save_all(); rAssets(); toast(`⬆ ${add} шинэ, ${upd} шинэчилсэн`);
+    };
+    rd.readAsText(f, 'utf-8');
+  };
+  inp.click();
+}
+
 // Бараанаас олноор бүртгэх
 function openAssetFromItems() {
   const linked = new Set(assets.map(a => a.itemId).filter(Boolean));
@@ -5336,7 +5426,7 @@ function printAssetCard(id) {
   w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(a.no) + '</title><style>body{font-family:"Segoe UI",sans-serif;padding:28px;max-width:760px;margin:auto;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:10px}td,th{padding:6px 9px;border:1px solid #ddd;text-align:left}th{background:#f5f5f4;font-size:11px}.k{width:40%;color:#555}.sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}.sb{border-top:1px solid #333;padding-top:5px;text-align:center}@media print{button{display:none}}</style></head><body>'
     + '<button onclick="window.print()" style="margin-bottom:12px;padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">Хэвлэх</button>'
     + companyHeader()
-    + `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:6px 0">ҮНДСЭН ХӨРӨНГИЙН КАРТ</h2><img src="${qrDataURL(a.no, 110)}" style="width:90px;height:90px;image-rendering:pixelated"></div>`
+    + `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:6px 0">ҮНДСЭН ХӨРӨНГИЙН КАРТ</h2><div style="text-align:center"><img src="${qrDataURL(assetQR(a.no), 110)}" style="width:90px;height:90px;image-rendering:pixelated"><div style="font:600 10px Consolas,monospace">${esc(a.no)}</div></div></div>`
     + '<table>' + rows.map(([k, v]) => `<tr><td class="k">${k}</td><td><b>${esc(v)}</b></td></tr>`).join('') + '</table>'
     + ((a.events || []).length ? '<h3 style="margin:18px 0 4px">Түүх</h3><table><tr><th>Огноо</th><th>Төрөл</th><th>Тайлбар</th><th>Зардал</th></tr>' + a.events.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.type)}</td><td>${esc(e.text || '')}</td><td>${e.cost ? fmt(e.cost) : ''}</td></tr>`).join('') + '</table>' : '')
     + '<div class="sign"><div class="sb">Хүлээлгэн өгсөн</div><div class="sb">Хүлээн авсан (хариуцагч)</div></div></body></html>');
