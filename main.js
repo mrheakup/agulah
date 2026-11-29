@@ -1,92 +1,64 @@
 /**
  * Агуулах Desktop — Electron main process
- * Өгөгдөл: %APPDATA%\agulah\agulah\data.json  (шинэчлэл хийхэд хөндөгдөхгүй)
- * Шинэчлэл: GitHub Releases (mrheakup/agulah) — electron-updater
+ *
+ * Өгөгдөл:   C:\Agulah\data\data.json  (+ C:\Agulah\backup\ өдөр бүрийн нөөц)
+ *            Шинэчлэл, програм устгахад хөндөгдөхгүй.
+ * Шинэчлэл:  GitHub Releases (mrheakup/agulah). Далд татаж, програм хаагдах эсвэл
+ *            компьютер 5 минут хөдөлгөөнгүй үед өөрөө суугаад дахин нээгдэнэ.
+ * Онлайн:    Тохиргоонд сервер хаяг оруулбал энэ компьютерийн оронд тэр серверт холбогдоно.
  */
-
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, powerMonitor } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs   = require('fs');
 const http = require('http');
-const url  = require('url');
+const { createStore }   = require('./lib/store');
+const { createHandler } = require('./lib/http');
 
-// ── Нэг л цонх ажиллана ─────────────────────────────────
-if (!app.requestSingleInstanceLock()) { app.quit(); }
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
 
-// ── Өгөгдлийн хадгалах зам ──────────────────────────────
-// Тогтмол зам: portable v1.3 болон суулгагч хувилбар нэг өгөгдлийг хуваалцана
-const DATA_DIR  = path.join(app.getPath('appData'), 'agulah', 'agulah');
-const DATA_FILE = path.join(DATA_DIR, 'data.json');
-const PORT      = 3737;
+// ── Тохиргоо (%APPDATA%\agulah\config.json) ─────────────
+const CFG_DIR  = path.join(app.getPath('appData'), 'agulah');
+const CFG_FILE = path.join(CFG_DIR, 'config.json');
+function readCfg()  { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) { return {}; } }
+function writeCfg(c) { fs.mkdirSync(CFG_DIR, { recursive: true }); fs.writeFileSync(CFG_FILE, JSON.stringify(c, null, 2)); }
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+// ── Өгөгдлийн хавтас ────────────────────────────────────
+const DEFAULT_ROOT  = process.platform === 'win32' ? 'C:\\Agulah' : path.join(app.getPath('home'), 'Agulah');
+const FALLBACK_ROOT = path.join(app.getPath('appData'), 'agulah');
+const LEGACY_FILE   = path.join(app.getPath('appData'), 'agulah', 'agulah', 'data.json'); // v1.3 хүртэл
 
-function readDB() {
-  if (!fs.existsSync(DATA_FILE)) return {};
-  try { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
-  catch (e) { return {}; }
+function writable(root) {
+  try {
+    fs.mkdirSync(path.join(root, 'data'), { recursive: true });
+    const probe = path.join(root, 'data', '.probe');
+    fs.writeFileSync(probe, 'ok'); fs.unlinkSync(probe);
+    return true;
+  } catch (e) { return false; }
 }
 
-function writeDB(data) {
-  if (fs.existsSync(DATA_FILE)) {
-    try { fs.copyFileSync(DATA_FILE, DATA_FILE.replace('.json', '.bak.json')); } catch (e) {}
-  }
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
-  fs.renameSync(tmp, DATA_FILE);
+function resolveRoot() {
+  const c = readCfg();
+  for (const r of [c.dataDir, DEFAULT_ROOT, FALLBACK_ROOT]) if (r && writable(r)) return r;
+  return FALLBACK_ROOT;
 }
 
-// ── Дотоод HTTP сервер (agulah.html-д /api/data хангана) ─
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js':   'application/javascript',
-  '.json': 'application/json',
-  '.css':  'text/css',
-  '.png':  'image/png',
-  '.ico':  'image/x-icon',
-};
+function migrateLegacy(store) {
+  // v1.3-ийн AppData дахь өгөгдлийг шинэ хавтас руу нэг удаа хуулна (хуучныг устгахгүй)
+  if (fs.existsSync(store.file) || !fs.existsSync(LEGACY_FILE)) return;
+  try {
+    JSON.parse(fs.readFileSync(LEGACY_FILE, 'utf8'));
+    fs.copyFileSync(LEGACY_FILE, store.file);
+    fs.copyFileSync(LEGACY_FILE, path.join(store.backupDir, 'data-v1.3-хуучин.json'));
+  } catch (e) {}
+}
 
-const server = http.createServer((req, res) => {
-  const pathname = url.parse(req.url, true).pathname;
-
-  if (req.method === 'GET' && pathname === '/api/data') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(readDB()));
-    return;
-  }
-
-  if (req.method === 'POST' && pathname === '/api/data') {
-    let body = '';
-    req.on('data', c => body += c);
-    req.on('end', () => {
-      try {
-        writeDB(JSON.parse(body));
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"ok":true}');
-      } catch (e) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end('{"ok":false}');
-      }
-    });
-    return;
-  }
-
-  const filePath = pathname === '/' ? '/agulah.html' : pathname;
-  const safePath = path.join(__dirname, path.normalize(filePath).replace(/^(\.\.[\/\\])+/, ''));
-  fs.readFile(safePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end('404'); return; }
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(safePath)] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-    });
-    res.end(data);
-  });
-});
+let store, server, port, win;
+let updState = { state: 'idle', current: app.getVersion() };
 
 // ── Цонх ────────────────────────────────────────────────
-let win;
+function localUrl() { return `http://127.0.0.1:${port}/agulah.html`; }
 
 function createWindow() {
   win = new BrowserWindow({
@@ -95,24 +67,47 @@ function createWindow() {
     icon: path.join(__dirname, 'build', 'icon.png'),
     show: false,
     backgroundColor: '#f8f6f1',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
 
-  win.webContents.setWindowOpenHandler(({ url: u }) => {
-    if (u.startsWith('http://localhost') || u === 'about:blank') return { action: 'allow' };
-    shell.openExternal(u);
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === 'about:blank' || url.startsWith(`http://127.0.0.1:${port}`)) return { action: 'allow' };
+    shell.openExternal(url);
     return { action: 'deny' };
   });
 
   win.once('ready-to-show', () => win.show());
   win.webContents.on('did-finish-load', () => sendUpd({}));
-  win.loadURL(`http://localhost:${PORT}/agulah.html`);
+
+  // Онлайн сервертэй холбогдож чадаагүй бол энэ компьютерийн өгөгдлөөр нээх санал
+  win.webContents.on('did-fail-load', async (e, code, desc, url, isMain) => {
+    if (!isMain || code === -3 || url.startsWith(`http://127.0.0.1:${port}`)) return;
+    const r = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: 'Онлайн сервертэй холбогдож чадсангүй.',
+      detail: `${url}\n${desc}\n\nИнтернэт холболтоо шалгана уу.`,
+      buttons: ['Дахин оролдох', 'Энэ компьютерийн өгөгдлөөр нээх'],
+      defaultId: 0, cancelId: 1,
+    });
+    if (r.response === 0) win.loadURL(url); else win.loadURL(localUrl());
+  });
+
+  // Хаахын өмнө хадгалагдаагүй өөрчлөлтийг бичнэ
+  let flushed = false;
+  win.on('close', e => {
+    if (flushed) return;
+    e.preventDefault();
+    const done = () => { flushed = true; if (!win.isDestroyed()) win.close(); };
+    const t = setTimeout(done, 4000);
+    win.webContents.executeJavaScript('window.__flushSave ? window.__flushSave() : true')
+      .catch(() => {}).finally(() => { clearTimeout(t); done(); });
+  });
+
+  const remote = (readCfg().serverUrl || '').trim();
+  win.loadURL(remote || localUrl());
 
   win.webContents.on('before-input-event', (_, input) => {
+    if (input.type !== 'keyDown') return;
     if (input.key === 'F12') win.webContents.toggleDevTools();
     if (input.key === 'F5')  win.webContents.reload();
   });
@@ -120,7 +115,7 @@ function createWindow() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Програм', submenu: [
       { label: 'Шинэчлэл шалгах', click: () => checkUpdates(true) },
-      { label: 'Өгөгдлийн хавтас нээх', click: () => shell.openPath(DATA_DIR) },
+      { label: 'Өгөгдлийн хавтас нээх', click: () => shell.openPath(store.root) },
       { type: 'separator' },
       { label: `Хувилбар ${app.getVersion()}`, enabled: false },
       { type: 'separator' },
@@ -136,8 +131,7 @@ function createWindow() {
   ]));
 }
 
-// ── Автомат шинэчлэл (GitHub Releases) ──────────────────
-let updState = { state: 'idle', current: app.getVersion() };
+// ── Автомат шинэчлэл ────────────────────────────────────
 let manualCheck = false;
 function sendUpd(s) {
   updState = { ...updState, ...s };
@@ -145,7 +139,7 @@ function sendUpd(s) {
 }
 
 autoUpdater.autoDownload = true;
-autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.autoInstallOnAppQuit = true; // хаахад чимээгүй суна
 autoUpdater.on('checking-for-update', () => sendUpd({ state: 'checking' }));
 autoUpdater.on('update-available',  i => sendUpd({ state: 'downloading', version: i.version, percent: 0 }));
 autoUpdater.on('update-not-available', () => {
@@ -167,27 +161,77 @@ function checkUpdates(manual) {
   autoUpdater.checkForUpdates().catch(e => sendUpd({ state: 'error', message: String(e.message || e).slice(0, 200) }));
 }
 
+function installNow() {
+  // Хадгалаагүй өөрчлөлтийг бичээд, чимээгүй суулгаж, дахин нээнэ
+  const go = () => setImmediate(() => autoUpdater.quitAndInstall(true, true));
+  if (!win || win.isDestroyed()) return go();
+  win.webContents.executeJavaScript('window.__flushSave ? window.__flushSave() : true').catch(() => {}).finally(go);
+}
+
+// Програм өдөржин нээлттэй байдаг тул: шинэ хувилбар бэлэн + компьютер 5 мин хөдөлгөөнгүй → өөрөө суулгана
+setInterval(() => {
+  if (updState.state === 'ready' && powerMonitor.getSystemIdleTime() >= 300) installNow();
+}, 60 * 1000);
+
 // ── IPC ─────────────────────────────────────────────────
-ipcMain.handle('get-data-path',    () => DATA_FILE);
-ipcMain.handle('open-data-folder', () => shell.openPath(DATA_DIR));
 ipcMain.handle('get-version',      () => app.getVersion());
-ipcMain.handle('check-update',     () => { checkUpdates(true); return true; });
-ipcMain.handle('install-update',   () => { setImmediate(() => autoUpdater.quitAndInstall(false, true)); return true; });
+ipcMain.handle('get-data-path',    () => store.file);
+ipcMain.handle('open-data-folder', () => shell.openPath(store.root));
+ipcMain.handle('open-backup-folder', () => shell.openPath(store.backupDir));
+ipcMain.handle('get-config', () => {
+  const c = readCfg();
+  return { dataRoot: store.root, dataFile: store.file, backupDir: store.backupDir, defaultRoot: DEFAULT_ROOT, serverUrl: c.serverUrl || '', version: app.getVersion() };
+});
+ipcMain.handle('check-update',   () => { checkUpdates(true); return true; });
+ipcMain.handle('install-update', () => { installNow(); return true; });
 
-// ── Lifecycle ───────────────────────────────────────────
-server.on('error', e => {
-  if (e.code === 'EADDRINUSE') {
-    dialog.showErrorBox('Порт ашиглагдаж байна', `${PORT} порт өөр програмд ашиглагдаж байна.\nКомпьютерээ дахин асаагаад оролдоно уу.`);
-    app.quit();
+ipcMain.handle('change-data-dir', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Өгөгдөл хадгалах хавтас сонгох', properties: ['openDirectory', 'createDirectory'], defaultPath: store.root });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  const newRoot = r.filePaths[0];
+  if (path.resolve(newRoot) === path.resolve(store.root)) return { ok: false };
+  if (!writable(newRoot)) { dialog.showMessageBox(win, { type: 'error', message: 'Энэ хавтаст бичих эрхгүй байна.' }); return { ok: false }; }
+  const target = path.join(newRoot, 'data', 'data.json');
+  if (fs.existsSync(target)) {
+    const a = await dialog.showMessageBox(win, { type: 'question', message: 'Сонгосон хавтаст өгөгдөл аль хэдийн байна.', buttons: ['Тэр өгөгдлийг ашиглах', 'Одоогийнхоор дарж бичих', 'Болих'], cancelId: 2 });
+    if (a.response === 2) return { ok: false };
+    if (a.response === 1) fs.copyFileSync(store.file, target);
+  } else if (fs.existsSync(store.file)) {
+    fs.copyFileSync(store.file, target);
   }
+  const c = readCfg(); c.dataDir = newRoot; writeCfg(c);
+  app.relaunch(); app.quit();
+  return { ok: true };
 });
 
-app.whenReady().then(() => {
-  server.listen(PORT, '127.0.0.1', () => {
-    createWindow();
-    setTimeout(() => checkUpdates(false), 4000);
-    setInterval(() => checkUpdates(false), 4 * 3600 * 1000);
+ipcMain.handle('set-server-url', (e, raw) => {
+  const s = String(raw || '').trim().replace(/\/+$/, '');
+  if (s && !/^https?:\/\/[^\s]+$/i.test(s)) return { ok: false, error: 'Хаяг http:// эсвэл https://-ээр эхлэх ёстой' };
+  const c = readCfg(); c.serverUrl = s; writeCfg(c);
+  win.loadURL(s || localUrl());
+  return { ok: true };
+});
+
+// ── Эхлэл ───────────────────────────────────────────────
+if (gotLock) {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+  app.whenReady().then(() => {
+    store = createStore(resolveRoot());
+    migrateLegacy(store);
+    store.dailyBackup();
+
+    server = http.createServer(createHandler({ store, webRoot: __dirname, auth: null }));
+    const start = p => server.listen(p, '127.0.0.1');
+    server.on('listening', () => {
+      port = server.address().port;
+      createWindow();
+      setTimeout(() => checkUpdates(false), 4000);
+      setInterval(() => checkUpdates(false), 4 * 3600 * 1000);
+    });
+    server.on('error', e => { if (e.code === 'EADDRINUSE' && !port) start(0); }); // 3737 эзлэгдсэн бол чөлөөт порт
+    start(3737);
   });
-});
 
-app.on('window-all-closed', () => { server.close(); app.quit(); });
+  app.on('window-all-closed', () => { if (server) server.close(); app.quit(); });
+}

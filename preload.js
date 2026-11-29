@@ -5,10 +5,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
-  getDataPath:    () => ipcRenderer.invoke('get-data-path'),
-  openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
-  getVersion:     () => ipcRenderer.invoke('get-version'),
-  checkUpdate:    () => ipcRenderer.invoke('check-update'),
-  installUpdate:  () => ipcRenderer.invoke('install-update'),
-  onUpdate:       cb => ipcRenderer.on('upd', (e, s) => cb(s)),
+  getVersion:       () => ipcRenderer.invoke('get-version'),
+  getDataPath:      () => ipcRenderer.invoke('get-data-path'),
+  getConfig:        () => ipcRenderer.invoke('get-config'),
+  openDataFolder:   () => ipcRenderer.invoke('open-data-folder'),
+  openBackupFolder: () => ipcRenderer.invoke('open-backup-folder'),
+  changeDataDir:    () => ipcRenderer.invoke('change-data-dir'),
+  setServerUrl:     url => ipcRenderer.invoke('set-server-url', url),
+  checkUpdate:      () => ipcRenderer.invoke('check-update'),
+  installUpdate:    () => ipcRenderer.invoke('install-update'),
+  onUpdate:         cb => ipcRenderer.on('upd', (e, s) => cb(s)),
 });

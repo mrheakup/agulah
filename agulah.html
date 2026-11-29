@@ -220,12 +220,19 @@ function ls_set(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
 }
 
+// Серверийн төлөв: хувилбар (_rev), уншилт амжилттай эсэх, хэрэглэгчийн эрх
+let _srvRev = null, _loadOk = false, _srvMe = { user: 'local', role: 'rw', online: false };
+
 async function loadFromServer() {
   if (!SERVER_MODE) return;
+  _loadOk = false;
   try {
-    const r = await fetch('/api/data');
+    const r = await fetch('/api/data', { cache: 'no-store' });
+    if (r.status === 401) { location.href = '/login'; return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    _srvRev = typeof d._rev === 'number' ? d._rev : null;
+    try { const m = await fetch('/api/me', { cache: 'no-store' }); if (m.ok) _srvMe = await m.json(); } catch (e) {}
     if (d.items    && d.items.length)    items    = d.items;
     if (d.txlog    && d.txlog.length)    txlog    = d.txlog;
     if (d.purchase && d.purchase.length) purchase = d.purchase;
@@ -238,31 +245,62 @@ async function loadFromServer() {
     if (d.budgets)   budgets   = d.budgets;
     if (d.users)     users     = d.users;
     if (d.archive)   archive   = d.archive;
-    console.log('Серверээс өгөгдөл уншлаа ✓');
+    _loadOk = true;
+    console.log('Серверээс өгөгдөл уншлаа ✓ rev', _srvRev);
   } catch(e) {
-    console.warn('Серверт холбогдсонгүй, localStorage ашиглана:', e.message);
+    // Уншиж чадаагүй үед хадгалахыг хаана — эс тэгвээс бодит өгөгдлийг demo-гоор дарж бичнэ
+    console.error('Өгөгдөл уншиж чадсангүй:', e.message);
+    setTimeout(() => {
+      const b = document.getElementById('low-banner'), t = document.getElementById('low-banner-txt');
+      if (b && t) { b.style.display = 'flex'; t.textContent = '⛔ Өгөгдөл уншиж чадсангүй (' + e.message + '). Өгөгдлийг хамгаалахын тулд хадгалалт зогссон. Програмыг дахин нээнэ үү.'; }
+    }, 300);
   }
 }
 
-let _saveTimer = null;
+let _saveTimer = null, _savePending = false, _saveChain = Promise.resolve();
+
+function _payload() {
+  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, _rev: _srvRev };
+}
+
+async function _doSave() {
+  _savePending = false;
+  if (!_loadOk) { toast('⛔ Өгөгдөл уншигдаагүй тул хадгалсангүй', true); return; }
+  try {
+    const r = await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(_payload()),
+      keepalive: false,
+    });
+    if (r.status === 401) { location.href = '/login'; return; }
+    if (r.status === 403) { toast('👁 Танд зөвхөн харах эрх байгаа тул өөрчлөлт хадгалагдсангүй', true); await loadFromServer(); render(); return; }
+    if (r.status === 409) {
+      toast('⚠ Өөр хэрэглэгч өгөгдлийг өөрчилсөн байна — шинэчилж ачааллаа. Сүүлийн үйлдлээ дахин хийнэ үү.', true);
+      await loadFromServer(); render(); return;
+    }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json().catch(() => ({}));
+    if (typeof j.rev === 'number') _srvRev = j.rev;
+  } catch(e) {
+    console.error('Хадгалахад алдаа:', e.message);
+    toast('⚠ Хадгалахад алдаа гарлаа!', true);
+  }
+}
+
 async function saveToServer() {
   if (!SERVER_MODE) return;
   clearTimeout(_saveTimer);
-  _saveTimer = setTimeout(async () => {
-    try {
-      const payload = { items, txlog, purchase, acts, damages, cats, units, company };
-      const r = await fetch('/api/data', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-    } catch(e) {
-      console.error('Хадгалахад алдаа:', e.message);
-      toast('⚠ Серверт хадгалахад алдаа гарлаа!', true);
-    }
-  }, 600); // debounce 600ms
+  _savePending = true;
+  _saveTimer = setTimeout(() => { _saveChain = _saveChain.then(_doSave); }, 600); // debounce 600ms, дараалан
 }
+
+// Програм хаах/шинэчлэхийн өмнө хүлээгдэж буй хадгалалтыг шууд бичнэ (main.js дуудна)
+window.__flushSave = async () => {
+  if (SERVER_MODE && _savePending) { clearTimeout(_saveTimer); _saveChain = _saveChain.then(_doSave); }
+  await _saveChain;
+  return true;
+};
 
 // ═══════════════════════════════════════════════════════
 // DEFAULT DATA
@@ -373,6 +411,7 @@ function save_all() {
     ls_set(K.suppliers, suppliers);
     ls_set(K.budgets,   budgets);
     ls_set(K.archive,   archive);
+    ls_set(K.users,     users);
   } else {
     saveToServer();
   }
@@ -501,7 +540,13 @@ function render() {
   if (si) {
     if (SERVER_MODE) {
       si.style.display = 'inline';
-      si.innerHTML = '<span style="color:#22c55e">● Сервер</span>';
+      if (!_srvMe.online && window.electronAPI?.isElectron) {
+        si.innerHTML = '<span style="color:#22c55e" title="Өгөгдөл энэ компьютерийн дискэнд хадгалагдана">● Энэ компьютер</span>';
+      } else {
+        si.innerHTML = `<span style="color:#2563eb">● Онлайн${_srvMe.online ? ' · ' + esc(_srvMe.user) : ''}</span>`
+          + (_srvMe.role === 'ro' ? ' <span style="background:#e0e7ff;color:#3730a3;padding:1px 7px;border-radius:99px">👁 Зөвхөн харах</span>' : '')
+          + (_srvMe.online ? ' <a href="/logout" style="color:var(--mu);margin-left:4px">Гарах</a>' : '');
+      }
     } else {
       si.style.display = 'inline';
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
@@ -513,11 +558,28 @@ function render() {
   if(fn[view]) fn[view]();
   // Electron: өгөгдлийн замыг харуулах
   if (view==='cats' && window.electronAPI?.isElectron) {
-    window.electronAPI.getDataPath().then(p => {
-      const el = document.getElementById('datapath');
-      if (el) el.textContent = p;
-    }).catch(()=>{});
+    (window.electronAPI.getConfig ? window.electronAPI.getConfig() : window.electronAPI.getDataPath().then(p => ({ dataFile: p })))
+      .then(c => {
+        const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
+        set('datapath', c.dataFile + (c.serverUrl ? '  (одоо онлайн серверийг ашиглаж байна)' : ''));
+        set('backuppath', c.backupDir);
+        set('desk-ver', c.version ? 'v' + c.version : '');
+        const u = document.getElementById('srvurl'); if (u) u.value = c.serverUrl || '';
+      }).catch(()=>{});
   }
+}
+
+async function changeDataDir() {
+  if (!window.electronAPI?.changeDataDir) return;
+  await window.__flushSave?.();
+  await window.electronAPI.changeDataDir(); // амжилттай бол програм дахин нээгдэнэ
+}
+
+async function saveServerUrl() {
+  const v = (document.getElementById('srvurl')?.value || '').trim();
+  await window.__flushSave?.();
+  const r = await window.electronAPI.setServerUrl(v);
+  if (r && !r.ok) toast('⚠ ' + (r.error || 'Хаяг буруу'), true);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -2320,15 +2382,27 @@ function rCats() {
   // Electron орчинд өгөгдлийн замыг харуулах
   const isElectron = !!(window.electronAPI?.isElectron);
   document.getElementById('content').innerHTML=`
-    ${isElectron ? `<div class="card" style="margin-bottom:14px;background:#f0fdf4;border-color:#86efac">
+    ${isElectron ? `<div class="card" id="desk-card" style="margin-bottom:14px;background:#f0fdf4;border-color:#86efac">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-        <div>
-          <div style="font-weight:700;color:#15803d;font-size:13px">🖥️ Desktop програм — Өгөгдөл локалд хадгалагдаж байна</div>
-          <div style="font-size:11px;color:#166534;margin-top:3px">Өгөгдлийн хавтас: <code id="datapath" style="background:#dcfce7;padding:1px 6px;border-radius:4px">...</code></div>
-        </div>
-        <div style="display:flex;gap:6px">
-          <button class="btn bd bsm" onclick="window.electronAPI.checkUpdate();toast('Шинэчлэл шалгаж байна...')">🔄 Шинэчлэл шалгах</button>
-          <button class="btn bg bsm" onclick="window.electronAPI.openDataFolder()">📂 Хавтас нээх</button>
+        <div style="font-weight:700;color:#15803d;font-size:13px">🖥️ Desktop програм <span id="desk-ver" style="font-weight:400;color:#166534"></span></div>
+        <button class="btn bd bsm" onclick="window.electronAPI.checkUpdate();toast('Шинэчлэл шалгаж байна...')">🔄 Шинэчлэл шалгах</button>
+      </div>
+      <div style="font-size:12px;color:#166534;margin-top:10px;line-height:1.9">
+        <div>💾 Өгөгдөл: <code id="datapath" style="background:#dcfce7;padding:1px 6px;border-radius:4px">...</code></div>
+        <div>🗂 Өдөр бүрийн нөөц (60 хоног): <code id="backuppath" style="background:#dcfce7;padding:1px 6px;border-radius:4px">...</code></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn bg bsm" onclick="window.electronAPI.openDataFolder()">📂 Өгөгдлийн хавтас</button>
+        <button class="btn bd bsm" onclick="window.electronAPI.openBackupFolder()">🗂 Нөөцийн хавтас</button>
+        <button class="btn bd bsm" onclick="changeDataDir()">↪ Хадгалах хавтас солих</button>
+      </div>
+      <div style="border-top:1px solid #bbf7d0;margin-top:14px;padding-top:12px">
+        <div style="font-weight:700;color:#15803d;font-size:13px">🌐 Онлайн сервер</div>
+        <div style="font-size:11px;color:#166534;margin:3px 0 8px">Хоосон бол өгөгдөл энэ компьютерт хадгалагдана. Онлайн сервер ажиллуулсны дараа хаягийг нь энд оруулбал бүх компьютер нэг өгөгдлийг хуваалцана.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input id="srvurl" placeholder="https://онлайн-серверийн-хаяг" style="flex:1;min-width:220px">
+          <button class="btn bg bsm" onclick="saveServerUrl()">Холбох</button>
+          <button class="btn bd bsm" onclick="document.getElementById('srvurl').value='';saveServerUrl()">Энэ компьютер руу буцах</button>
         </div>
       </div>
     </div>` : ''}
@@ -4442,7 +4516,7 @@ if (window.electronAPI?.isElectron) {
       tx.textContent = `⬇ Шинэ хувилбар ${s.version ? 'v' + s.version + ' ' : ''}татаж байна... ${s.percent || 0}%`;
     } else if (s.state === 'ready') {
       bn.style.display = 'flex'; bt.style.display = '';
-      tx.textContent = `✅ Шинэ хувилбар v${s.version} бэлэн боллоо. Програмыг хаахад автоматаар суух эсвэл одоо шинэчилнэ үү.`;
+      tx.textContent = `✅ Шинэ хувилбар v${s.version} бэлэн. Програмыг хаахад эсвэл компьютер 5 минут ашиглагдаагүй үед өөрөө сууна.`;
     }
   });
 }
