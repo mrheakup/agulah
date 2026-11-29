@@ -66,7 +66,7 @@ function createWindow() {
     title: 'Агуулах — КЭЙ ЭЙЧ ИНТЕРНЭШНЬЛ ХХК',
     icon: path.join(__dirname, 'build', 'icon.png'),
     show: false,
-    backgroundColor: '#f8f6f1',
+    backgroundColor: '#f3f2fa',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
 

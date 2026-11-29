@@ -5,84 +5,121 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>📦 Агуулахын удирдлага</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1c1917">
+<meta name="theme-color" content="#7c3aed">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Агуулах">
 <style>
+/* ═══ Өнгөний токенууд — гэгээлэг (анхдагч) ═══ */
 :root {
-  --bg:#f8f6f1; --sb:#1c1917; --wh:#fff; --br:#e7e5e0;
-  --tx:#1c1917; --mu:#78716c; --ac:#fbbf24; --acd:#d97706;
-  --red:#ef4444; --grn:#22c55e; --orn:#f59e0b; --low:#ff6b35;
+  color-scheme: light;
+  --bg:#f3f2fa; --wh:#ffffff; --s2:#f7f6fd; --s3:#efedf9; --br:#e6e4f2; --br2:#d9d6ea;
+  --tx:#1e1b3a; --tx2:#4a4766; --mu:#7b7896;
+  --ac:#7c3aed; --acd:#6d28d9; --ac-soft:#efe7ff; --ac-tx:#6d28d9;
+  --or:#f97316; --or-soft:#fff1e6;
+  --red:#ef4444; --grn:#22c55e; --orn:#f59e0b; --low:#f97316;
+  --sb:#ffffff; --sb-tx:#4a4766; --sb-mu:#a3a1bb; --sb-hover:#f3f0fd; --sb-br:#ebe9f5;
+  --shadow:0 1px 2px rgba(30,27,58,.04), 0 4px 16px rgba(30,27,58,.05);
+  --grid:#ece9f6;
+}
+/* ═══ Харанхуй горим ═══ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#151629; --wh:#1f2039; --s2:#26274a; --s3:#2d2e55; --br:#30325a; --br2:#3b3d6b;
+  --tx:#ecebfa; --tx2:#c3c1dc; --mu:#9896b8;
+  --ac:#8b5cf6; --acd:#7c3aed; --ac-soft:rgba(139,92,246,.18); --ac-tx:#c4b5fd;
+  --or:#fb923c; --or-soft:rgba(251,146,60,.16);
+  --sb:#1a1b33; --sb-tx:#c3c1dc; --sb-mu:#6f6d93; --sb-hover:#25264a; --sb-br:#26274a;
+  --shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.25);
+  --grid:#2c2e52;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
-#sb{width:230px;background:var(--sb);color:#e7e5e4;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
-.logo{padding:24px 20px 18px;border-bottom:1px solid #292524}
-.logo-t{font-size:19px;font-weight:800;color:var(--ac)}
-.logo-s{font-size:11px;color:#78716c;margin-top:2px}
-.nav-sec{font-size:10px;font-weight:700;color:#57534e;padding:16px 20px 6px;letter-spacing:.08em;text-transform:uppercase}
-.nav{display:flex;align-items:center;gap:9px;padding:10px 20px;cursor:pointer;color:#a8a29e;font-size:13px;border-left:3px solid transparent;transition:all .15s;user-select:none}
-.nav:hover{background:#242018;color:#d6d3d1}
-.nav.on{background:#292524;color:var(--ac);font-weight:600;border-left-color:var(--ac)}
-.nbadge{margin-left:auto;background:var(--orn);color:#1c1917;border-radius:99px;font-size:10px;font-weight:700;padding:1px 7px;display:none}
-#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
-#topbar{background:var(--wh);border-bottom:1px solid var(--br);padding:13px 26px;display:flex;align-items:center;justify-content:space-between}
-.ptitle{font-size:17px;font-weight:700}
-#content{flex:1;overflow-y:auto;padding:22px 26px}
-.card{background:var(--wh);border-radius:12px;border:1px solid var(--br);padding:20px 22px;margin-bottom:14px}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
-.sc{background:var(--wh);border-radius:12px;border:1px solid var(--br);padding:18px 22px}
-.sv{font-size:24px;font-weight:800;letter-spacing:-.02em}
-.sl{font-size:11px;color:var(--mu);margin-top:3px}
-.btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;transition:all .15s}
-.bp{background:var(--ac);color:#1c1917}.bp:hover{background:var(--acd)}
-.bd{background:#f5f5f4;color:#44403c}.bd:hover{background:#e7e5e4}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;transition:background .2s,color .2s}
+
+/* ═══ Sidebar ═══ */
+#sb{width:236px;background:var(--sb);color:var(--sb-tx);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;border-right:1px solid var(--sb-br);padding-bottom:12px}
+.logo{padding:22px 22px 16px}
+.logo-t{font-size:19px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(90deg,var(--ac),var(--or));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo-s{font-size:11px;color:var(--sb-mu);margin-top:2px;letter-spacing:.04em;text-transform:uppercase}
+.nav-sec{font-size:10px;font-weight:700;color:var(--sb-mu);padding:16px 24px 6px;letter-spacing:.09em;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 14px;margin:2px 12px;cursor:pointer;color:var(--sb-tx);font-size:13px;border-radius:10px;transition:background .15s,color .15s;user-select:none}
+.nav:hover{background:var(--sb-hover)}
+.nav.on{background:linear-gradient(135deg,var(--ac),#9f67ff);color:#fff;font-weight:600;box-shadow:0 6px 16px rgba(124,58,237,.35)}
+.nbadge{margin-left:auto;background:var(--or);color:#fff;border-radius:99px;font-size:10px;font-weight:700;padding:1px 7px;display:none}
+.nav.on .nbadge{background:rgba(255,255,255,.25)}
+.theme-sw{margin:auto 18px 0;padding:14px 6px 4px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sb-mu)}
+.theme-sw .tg{width:40px;height:22px;border-radius:99px;background:var(--s3);border:1px solid var(--br2);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.theme-sw .tg::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--or);transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+:root[data-theme="dark"] .theme-sw .tg{background:var(--ac)}
+:root[data-theme="dark"] .theme-sw .tg::after{transform:translateX(18px);background:#fff}
+
+/* ═══ Үндсэн хэсэг ═══ */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#topbar{background:var(--wh);border-bottom:1px solid var(--br);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ptitle{font-size:20px;font-weight:800;letter-spacing:-.01em}
+#content{flex:1;overflow-y:auto;padding:24px 28px}
+.card{background:var(--wh);border-radius:16px;border:1px solid var(--br);padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px}
+.sc{background:var(--wh);border-radius:16px;border:1px solid var(--br);padding:18px 20px;box-shadow:var(--shadow)}
+.sv{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.sl{font-size:12px;color:var(--mu);margin-top:3px}
+
+/* ═══ Товч ═══ */
+.btn{padding:8px 14px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:background .15s,box-shadow .15s,transform .05s;font-family:inherit}
+.btn:active{transform:translateY(1px)}
+.bp{background:linear-gradient(135deg,var(--ac),#9f67ff);color:#fff;box-shadow:0 4px 12px rgba(124,58,237,.28)}.bp:hover{background:var(--acd)}
+.bd{background:var(--s3);color:var(--tx2)}.bd:hover{background:var(--br)}
 .br2{background:var(--red);color:#fff}.br2:hover{background:#dc2626}
-.bg{background:#dcfce7;color:#15803d}.bg:hover{background:#bbf7d0}
-.bb{background:#dbeafe;color:#1d4ed8}.bb:hover{background:#bfdbfe}
-.bsm{padding:5px 10px;font-size:12px}
+.bg{background:rgba(34,197,94,.14);color:#15803d}.bg:hover{background:rgba(34,197,94,.24)}
+.bb{background:var(--ac-soft);color:var(--ac-tx)}.bb:hover{filter:brightness(.97)}
+:root[data-theme="dark"] .bg{color:#86efac}
+.bsm{padding:5px 11px;font-size:12px;border-radius:8px}
 .bic{padding:5px 9px}
+
+/* ═══ Хүснэгт, маягт ═══ */
 table{width:100%;border-collapse:collapse}
-th{padding:9px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);border-bottom:2px solid var(--br);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
-td{padding:10px 12px;font-size:13px;border-bottom:1px solid #f5f5f4;vertical-align:middle}
-tr:hover td{background:#fafaf9}
-tr.ls td{background:#fffbeb}
+th{padding:10px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);border-bottom:1px solid var(--br);background:var(--s2);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+td{padding:11px 12px;font-size:13px;border-bottom:1px solid var(--br);vertical-align:middle}
+tr:hover td{background:var(--s2)}
+tr.ls td{background:var(--or-soft)}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.fgr{display:flex;flex-direction:column;gap:4px}
+.fgr{display:flex;flex-direction:column;gap:5px}
 .fgr.full{grid-column:1/-1}
-label{font-size:12px;font-weight:600;color:#44403c}
-input,select,textarea{width:100%;padding:8px 11px;border-radius:8px;border:1px solid #d6d3d1;font-size:13px;outline:none;font-family:inherit;background:var(--wh);transition:border .15s}
+label{font-size:12px;font-weight:600;color:var(--tx2)}
+input,select,textarea{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--br2);font-size:13px;outline:none;font-family:inherit;background:var(--wh);color:var(--tx);transition:border .15s,box-shadow .15s}
 textarea{resize:vertical;min-height:60px}
-input:focus,select:focus,textarea:focus{border-color:var(--ac)}
-.tbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+input[type=checkbox]{accent-color:var(--ac)}
+.tbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
 .tbar input,.tbar select{width:auto}
 .sp{margin-left:auto}
-.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
-.mov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100}
-.modal{background:var(--wh);border-radius:16px;padding:26px;width:480px;box-shadow:0 20px 60px rgba(0,0,0,.2);max-width:96vw;max-height:90vh;overflow-y:auto}
-.modal h3{font-size:15px;margin-bottom:14px;font-weight:700}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+
+/* ═══ Цонх ═══ */
+.mov{position:fixed;inset:0;background:rgba(15,13,35,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:var(--wh);color:var(--tx);border-radius:18px;padding:26px;width:480px;box-shadow:0 24px 70px rgba(15,13,35,.35);max-width:96vw;max-height:90vh;overflow-y:auto;border:1px solid var(--br)}
+.modal h3{font-size:16px;margin-bottom:14px;font-weight:800}
 .mact{display:flex;gap:8px;margin-top:18px}
 .mact .btn{flex:1;justify-content:center}
 .tab2{display:flex;gap:6px;margin-bottom:14px}
-.tab2 .t{padding:7px 0;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--br);background:var(--wh);color:var(--mu);flex:1;text-align:center;transition:all .15s}
-.t.tadd{background:#dcfce7;color:#16a34a;border-color:#86efac}
-.t.tsub{background:#fee2e2;color:#dc2626;border-color:#fca5a5}
-.t.tmov{background:#fef3c7;color:#b45309;border-color:#fcd34d}
-#toast{position:fixed;bottom:22px;right:22px;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;color:#fff;z-index:200;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.wbox{border-left:4px solid var(--orn);background:#fffbeb;border-radius:12px;border:1px solid #fde68a;padding:14px 18px;margin-bottom:14px}
-.wr{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #fde68a;font-size:13px}
+.tab2 .t{padding:8px 0;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--br);background:var(--wh);color:var(--mu);flex:1;text-align:center;transition:all .15s}
+.t.tadd{background:rgba(34,197,94,.14);color:#16a34a;border-color:rgba(34,197,94,.45)}
+.t.tsub{background:rgba(239,68,68,.12);color:#dc2626;border-color:rgba(239,68,68,.4)}
+.t.tmov{background:var(--or-soft);color:#c2410c;border-color:rgba(249,115,22,.45)}
+#toast{position:fixed;bottom:22px;right:22px;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;color:#fff;z-index:200;display:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.wbox{border-left:4px solid var(--or);background:var(--or-soft);border-radius:14px;border:1px solid rgba(249,115,22,.3);padding:14px 18px;margin-bottom:16px}
+.wr{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(249,115,22,.2);font-size:13px}
 .wr:last-child{border-bottom:none}
-.brow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.blab{width:130px;font-size:13px;color:#44403c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btrk{flex:1;height:7px;background:#f5f5f4;border-radius:99px;overflow:hidden}
-.bfil{height:100%;background:var(--ac);border-radius:99px}
-.bcnt{font-size:12px;color:var(--mu);width:55px;text-align:right}
+.brow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.blab{width:140px;font-size:13px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btrk{flex:1;height:8px;background:var(--s3);border-radius:99px;overflow:hidden}
+.bfil{height:100%;background:linear-gradient(90deg,var(--ac),var(--or));border-radius:99px}
+.bcnt{font-size:12px;color:var(--mu);width:60px;text-align:right}
 .empty{text-align:center;color:var(--mu);padding:44px}
 .ei{font-size:44px;margin-bottom:10px}
-.sec-title{font-size:14px;font-weight:700;margin-bottom:14px;color:var(--tx)}
-.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:12px;background:#f5f5f4;border:1px solid var(--br);margin:3px}
+.sec-title{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--tx)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:12px;background:var(--s3);border:1px solid var(--br);margin:3px}
 .tag button{background:none;border:none;cursor:pointer;color:var(--mu);font-size:14px;padding:0;line-height:1}
 .tag button:hover{color:var(--red)}
 .pr-row{display:grid;grid-template-columns:2fr 1fr 1fr 80px 60px;gap:8px;align-items:center;margin-bottom:8px}
@@ -92,8 +129,107 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)}
 .s-approved{background:#dcfce7;color:#15803d}
 .s-done{background:#dbeafe;color:#1d4ed8}
 .s-rejected{background:#fee2e2;color:#dc2626}
-@media print{#sb,#topbar,.tbar,.mact,.btn{display:none!important}#content{padding:0}#main{overflow:visible}.card{break-inside:avoid}}
+
+/* ═══ Хяналтын самбар ═══ */
+.dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.dgrid > .card{margin:0}
+.span2{grid-column:span 2}.row2{grid-row:span 2}
+.kpi{display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden;min-height:132px}
+.kpi-h{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--mu);font-weight:600}
+.kpi-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.kpi-v{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:6px;line-height:1.15}
+.kpi-s{font-size:12px;color:var(--mu);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.trend{font-weight:700;font-size:12px}
+.trend.up{color:#16a34a}.trend.dn{color:#ef4444}.trend.flat{color:var(--mu)}
+.kpi .spark{display:block;width:calc(100% + 44px);height:42px;margin:10px -22px -20px;opacity:.95}
+.kpi .kpi-s{min-height:18px}
+.bnr{padding:9px 28px;align-items:center;gap:12px;font-size:13px;border-bottom:1px solid var(--br)}
+.bnr-warn{background:var(--or-soft);color:#9a3412}
+.bnr-info{background:var(--ac-soft);color:var(--ac-tx)}
+:root[data-theme="dark"] .bnr-warn{color:#fdba74}
+.bnr-x{margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;color:inherit;opacity:.7}
+.bnr-x:hover{opacity:1}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;margin-bottom:14px;flex-wrap:wrap}
+.card-h .sec-title{margin:0}
+.seg{display:inline-flex;background:var(--s3);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--mu);font:600 12px inherit;font-family:inherit;padding:5px 10px;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--wh);color:var(--ac-tx);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.legend{display:flex;flex-direction:column;gap:7px;font-size:12px}
+.legend .li{display:flex;align-items:center;gap:8px;color:var(--tx2)}
+.legend .dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.legend .lv{margin-left:auto;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pbar{height:6px;background:var(--s3);border-radius:99px;overflow:hidden;margin-top:5px}
+.pbar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ac),var(--or))}
+.rowi{padding:8px 0;border-bottom:1px solid var(--br)}
+.rowi:last-child{border-bottom:0}
+.chart svg text{fill:var(--mu);font-size:10px;font-family:inherit}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart rect.bar:hover{filter:brightness(1.15)}
+@media (max-width:1180px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.dgrid{grid-template-columns:1fr}.span2{grid-column:auto}#sb{width:200px}}
+
+/* ═══ Харанхуй горим: JS доторх шууд бичсэн өнгийг тохируулах ═══ */
+:root[data-theme="dark"] [style*="background:#fff;"],
+:root[data-theme="dark"] [style*="background:#fff\""],
+:root[data-theme="dark"] [style*="background:#f8f6f1"],
+:root[data-theme="dark"] [style*="background:#f5f5f4"],
+:root[data-theme="dark"] [style*="background:#f5f5f5"],
+:root[data-theme="dark"] [style*="background:#fafaf9"],
+:root[data-theme="dark"] [style*="background:#f0f0ee"],
+:root[data-theme="dark"] [style*="background:#f0f0f0"],
+:root[data-theme="dark"] [style*="background:#e7e5e4"]{background:var(--s2)!important}
+:root[data-theme="dark"] [style*="background:#fffbeb"],
+:root[data-theme="dark"] [style*="background:#fef3c7"],
+:root[data-theme="dark"] [style*="background:#fef9c3"],
+:root[data-theme="dark"] [style*="background:#fff7ed"]{background:rgba(245,158,11,.15)!important}
+:root[data-theme="dark"] [style*="background:#fee2e2"],
+:root[data-theme="dark"] [style*="background:#fef2f2"],
+:root[data-theme="dark"] [style*="background:#fff7f7"]{background:rgba(239,68,68,.15)!important}
+:root[data-theme="dark"] [style*="background:#dcfce7"],
+:root[data-theme="dark"] [style*="background:#f0fdf4"]{background:rgba(34,197,94,.14)!important}
+:root[data-theme="dark"] [style*="background:#dbeafe"],
+:root[data-theme="dark"] [style*="background:#e0e7ff"],
+:root[data-theme="dark"] [style*="background:#bfdbfe"]{background:rgba(96,165,250,.16)!important}
+:root[data-theme="dark"] [style*="background:#faf5ff"],
+:root[data-theme="dark"] [style*="background:#ede9fe"],
+:root[data-theme="dark"] [style*="background:#f3e8ff"]{background:var(--ac-soft)!important}
+:root[data-theme="dark"] [style*="background:#f0fdfa"]{background:rgba(45,212,191,.13)!important}
+:root[data-theme="dark"] [style*="color:#78716c"]{color:var(--mu)!important}
+:root[data-theme="dark"] [style*="color:#44403c"],
+:root[data-theme="dark"] [style*="color:#374151"],
+:root[data-theme="dark"] [style*=";color:#1c1917"],
+:root[data-theme="dark"] [style*="\"color:#1c1917"]{color:var(--tx)!important}
+:root[data-theme="dark"] [style*="color:#7c3aed"]{color:var(--ac-tx)!important}
+:root[data-theme="dark"] [style*="color:#1d4ed8"],
+:root[data-theme="dark"] [style*="color:#1e3a8a"]{color:#93c5fd!important}
+:root[data-theme="dark"] [style*="color:#b45309"],
+:root[data-theme="dark"] [style*="color:#92400e"],
+:root[data-theme="dark"] [style*="color:#a16207"]{color:#fcd34d!important}
+:root[data-theme="dark"] [style*="color:#15803d"],
+:root[data-theme="dark"] [style*="color:#166534"],
+:root[data-theme="dark"] [style*="color:#16a34a"]{color:#86efac!important}
+:root[data-theme="dark"] [style*="color:#dc2626"]{color:#fca5a5!important}
+:root[data-theme="dark"] [style*="color:#0f766e"]{color:#5eead4!important}
+:root[data-theme="dark"] [style*="border:1px solid #e7e5e0"],
+:root[data-theme="dark"] [style*="border:1.5px solid #e7e5e0"],
+:root[data-theme="dark"] [style*="border:1px solid #d6d3d1"],
+:root[data-theme="dark"] [style*="border:1px solid #fde68a"]{border-color:var(--br)!important}
+:root[data-theme="dark"] [style*="border-bottom:1px solid #f5f5f4"],
+:root[data-theme="dark"] [style*="border-bottom:2px solid #e7e5e0"],
+:root[data-theme="dark"] [style*="border-top:1px solid #e7e5e0"]{border-color:var(--br)!important}
+:root[data-theme="dark"] .s-pending{background:rgba(245,158,11,.16);color:#fcd34d}
+:root[data-theme="dark"] .s-approved{background:rgba(34,197,94,.15);color:#86efac}
+:root[data-theme="dark"] .s-done{background:rgba(96,165,250,.16);color:#93c5fd}
+:root[data-theme="dark"] .s-rejected{background:rgba(239,68,68,.15);color:#fca5a5}
+:root[data-theme="dark"] code{color:var(--tx2)}
+:root[data-theme="dark"] img{opacity:.95}
+
+@media print{#sb,#topbar,.tbar,.mact,.btn{display:none!important}#content{padding:0}#main{overflow:visible}.card{break-inside:avoid;box-shadow:none}}
 </style>
+<script>
+// Горимыг хуудас зурагдахаас өмнө тохируулна (анивчихгүйн тулд)
+(function(){ try { var t = localStorage.getItem('ag_theme'); if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch(e) { document.documentElement.setAttribute('data-theme','light'); } })();
+</script>
 
 </head>
 <body>
@@ -125,6 +261,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)}
   <div class="nav"    id="nav-users"   onclick="go('users')">👥 Хэрэглэгч & Эрх</div>
   <div class="nav"    id="nav-cats"    onclick="go('cats')">🏷 Ангилал тохиргоо</div>
   <div class="nav"    id="nav-backup"  onclick="go('backup')">💾 Нөөцлөлт</div>
+  <div class="theme-sw" title="Гэгээлэг / Харанхуй горим">☀<div class="tg" role="switch" tabindex="0" onclick="toggleTheme()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTheme()}"></div>☾ <span id="theme-lbl" style="font-size:12px"></span></div>
 </div>
 
 <div id="main">
@@ -137,15 +274,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)}
       <span id="app-ver" style="font-size:11px;color:var(--mu);display:none"></span>
     </div>
   </div>
-  <div id="upd-banner" style="display:none;background:#dbeafe;border-bottom:1px solid #93c5fd;padding:8px 26px;align-items:center;gap:12px;font-size:13px;color:#1e3a8a">
+  <div id="upd-banner" class="bnr bnr-info" style="display:none">
     <span id="upd-txt"></span>
     <button id="upd-btn" class="btn bsm" style="background:#2563eb;color:#fff;padding:4px 12px;display:none" onclick="window.electronAPI.installUpdate()">Одоо шинэчлэх</button>
-    <button onclick="document.getElementById('upd-banner').style.display='none'" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;color:#1e3a8a">✕</button>
+    <button onclick="document.getElementById('upd-banner').style.display='none'" class="bnr-x">✕</button>
   </div>
-  <div id="low-banner" style="display:none;background:#fee2e2;border-bottom:1px solid #fecaca;padding:8px 26px;align-items:center;gap:12px;font-size:13px">
+  <div id="low-banner" class="bnr bnr-warn" style="display:none">
     <span id="low-banner-txt"></span>
     <button class="btn bsm" style="background:#ef4444;color:#fff;padding:4px 10px" onclick="go('purchase')">Захиалга үүсгэх</button>
-    <button onclick="document.getElementById('low-banner').style.display='none'" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;color:#dc2626">✕</button>
+    <button onclick="document.getElementById('low-banner').style.display='none'" class="bnr-x">✕</button>
   </div>
   <div id="content"></div>
 </div>
@@ -630,93 +767,282 @@ async function saveServerUrl() {
 // DASHBOARD
 // ═══════════════════════════════════════════════════════
 function rDash() {
-  const lw=low(), totV=items.reduce((s,i)=>s+i.qty*i.price,0);
-  const pendPR = purchase.filter(p=>p.status==='pending').length;
-  const catD = cats.map(c=>{
-    const ci=items.filter(i=>i.cat===c);
-    if(!ci.length) return '';
-    const v=ci.reduce((s,i)=>s+i.qty*i.price,0), pct=totV?(v/totV*100).toFixed(1):0;
-    return `<div class="brow"><div class="blab">${esc(c)}</div><div class="btrk"><div class="bfil" style="width:${pct}%"></div></div><div class="bcnt">${ci.length} бараа</div></div>`;
-  }).join('');
+  const act = items.filter(i => !i.archived);
+  const lw = low();
+  const priceOf = (() => { const m = {}; items.forEach(i => m[i.name] = Number(i.price) || 0); return n => m[n] || 0; })();
+  const totV = act.reduce((s, i) => s + i.qty * i.price, 0);
+  const pendPR = purchase.filter(p => p.status === 'pending').length;
+  const IN = ['Орлого', 'Шинэ бараа'], OUT = ['Зарлага', 'Ажлын зарлага', 'Акт'];
+  const iso = d => d.toISOString().slice(0, 10);
+  const dayAgo = n => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - n); return d; };
+  const t30 = iso(dayAgo(29)), t60 = iso(dayAgo(59));
+  const val = t => (Number(t.qty) || 0) * priceOf(t.name);
 
-  document.getElementById('content').innerHTML=`
-    <div class="sgrid">
-      <div class="sc" style="border-top:4px solid #3b82f6"><div class="sv">${items.length}</div><div class="sl">Нийт бараа (төрөл)</div></div>
-      <div class="sc" style="border-top:4px solid #22c55e"><div class="sv" style="font-size:17px">${fmt(totV)}</div><div class="sl">Нийт үнэ цэн</div></div>
-      <div class="sc" style="border-top:4px solid #f59e0b"><div class="sv" style="color:${lw.length?'var(--orn)':'inherit'}">${lw.length}</div><div class="sl">Дутагдаж буй</div></div>
-      <div class="sc" style="border-top:4px solid #8b5cf6"><div class="sv" style="color:${pendPR?'#7c3aed':'inherit'}">${pendPR}</div><div class="sl">Хүлээгдэж буй захиалга</div></div>
-    </div>
-    ${lw.length?`<div class="wbox"><div style="font-size:14px;font-weight:700;color:#92400e;margin-bottom:10px">⚠ Дутагдаж буй (${lw.length})</div>
-      ${lw.map(i=>`<div class="wr"><span style="font-weight:600">${esc(i.name)}</span><span style="color:var(--low)">Үлдэгдэл: <b>${i.qty} ${esc(i.unit)}</b> / Доод: ${i.minQty}</span></div>`).join('')}
-    </div>`:''}
-    <div class="card"><div class="sec-title">Ангилалаар</div>${catD||'<div style="color:var(--mu);font-size:13px">Бараа байхгүй</div>'}</div>
-    <div class="card" id="top-used-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div class="sec-title" style="margin:0">🔥 Хамгийн их хэрэглэдэг</div>
-        <div style="display:flex;gap:4px">
-          <button id="tu-7" class="btn bsm" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:11px" onclick="renderTopUsed(7)">7 хоног</button>
-          <button id="tu-30" class="btn bsm" style="background:#f5f5f4;color:#44403c;border:1px solid #e7e5e0;font-size:11px" onclick="renderTopUsed(30)">Сар</button>
-          <button id="tu-0" class="btn bsm" style="background:#f5f5f4;color:#44403c;border:1px solid #e7e5e0;font-size:11px" onclick="renderTopUsed(0)">Бүгд</button>
-        </div>
-      </div>
-      <div id="top-used-list"></div>
-    </div>
-    <div class="card"><div class="sec-title">Сүүлийн гүйлгээ</div>
-      ${txlog.slice(0,5).map(h=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f5f5f4;font-size:13px">
-        <div>${badge(h.action)} <span style="font-weight:600;margin-left:6px">${esc(h.name)}</span>${h.jobNo?`<span style="font-size:11px;color:var(--mu);margin-left:6px">Ажил: ${esc(h.jobNo)}</span>`:''}</div>
-        <div style="color:var(--mu);font-size:11px">${esc(h.date)}</div>
-      </div>`).join('')||'<div style="color:var(--mu);font-size:13px;padding:8px 0">Гүйлгээ байхгүй</div>'}
+  // 30 хоногийн орлого / зарлага + өмнөх 30 хоногтой харьцуулалт + өдөр бүрийн sparkline
+  const dIn = Array(30).fill(0), dOut = Array(30).fill(0);
+  let in30 = 0, out30 = 0, inPrev = 0, outPrev = 0, new30 = 0;
+  const idx = {}; for (let i = 0; i < 30; i++) idx[iso(dayAgo(29 - i))] = i;
+  txlog.forEach(t => {
+    const d = (t.date || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    const v = val(t), isIn = IN.includes(t.action), isOut = OUT.includes(t.action);
+    if (d >= t30) {
+      if (isIn) { in30 += v; if (idx[d] != null) dIn[idx[d]] += v; }
+      if (isOut) { out30 += v; if (idx[d] != null) dOut[idx[d]] += v; }
+      if (t.action === 'Шинэ бараа') new30++;
+    } else if (d >= t60) {
+      if (isIn) inPrev += v; if (isOut) outPrev += v;
+    }
+  });
+  const trend = (cur, prev) => {
+    if (!prev && !cur) return `<span class="trend flat">— өмнөхтэй адил</span>`;
+    if (!prev) return `<span class="trend up">▲ шинэ</span>`;
+    const p = Math.round((cur - prev) / prev * 100);
+    return `<span class="trend ${p > 0 ? 'up' : p < 0 ? 'dn' : 'flat'}">${p > 0 ? '▲' : p < 0 ? '▼' : '•'} ${Math.abs(p)}%</span>`;
+  };
+
+  // Байршлаар үнэ цэн
+  let vA = 0, vU = 0;
+  act.forEach(i => { const lq = calcLocQty(i.name); vA += Math.max(0, lq.agulah) * i.price; vU += Math.max(0, lq.uuildver) * i.price; });
+  const vX = Math.max(0, totV - vA - vU);
+  const pct = v => totV ? Math.round(v / totV * 100) : 0;
+
+  // Ангиллаар үнэ цэн
+  const byCat = {};
+  act.forEach(i => { byCat[i.cat || 'Бусад'] = (byCat[i.cat || 'Бусад'] || 0) + i.qty * i.price; });
+  let catSegs = Object.entries(byCat).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (catSegs.length > 6) { const rest = catSegs.slice(5).reduce((s, e) => s + e[1], 0); catSegs = catSegs.slice(0, 5).concat([['Бусад ангилал', rest]]); }
+  catSegs = catSegs.map(([label, value], i) => ({ label, value, color: CHART_COLORS[i % CHART_COLORS.length] }));
+
+  const kpi = (ic, icBg, label, value, sub, spark) => `
+    <div class="card kpi">
+      <div class="kpi-h"><span>${label}</span><span class="kpi-ic" style="background:${icBg}">${ic}</span></div>
+      <div class="kpi-v">${value}</div>
+      <div class="kpi-s">${sub}</div>
+      ${spark || ''}
     </div>`;
-  // Widget-г рендерлэх
-  setTimeout(()=>renderTopUsed(_tuDays), 0);
+
+  const lowSorted = lw.slice().sort((a, b) => (a.qty / (a.minQty || 1)) - (b.qty / (b.minQty || 1)));
+
+  document.getElementById('content').innerHTML = `
+    <div class="dgrid">
+      ${kpi('📦', 'var(--ac-soft)', 'Нийт бараа', act.length.toLocaleString('mn-MN'),
+            `${new30 ? `<span class="trend up">▲ +${new30}</span> шинэ бараа, 30 хоногт` : 'Энэ сард шинэ бараа нэмэгдээгүй'}${pendPR ? ` · <a href="#" onclick="go('purchase');return false" style="color:var(--ac-tx)">${pendPR} захиалга хүлээгдэж байна</a>` : ''}`)}
+      ${kpi('💰', 'rgba(34,197,94,.14)', 'Нийт үнэ цэн', fmtShort(totV) + '₮',
+            `🏪 Агуулахад ${pct(vA)}% · 🏭 Үйлдвэрт ${pct(vU)}%`)}
+      ${kpi('📤', 'var(--or-soft)', 'Зарлага · 30 хоног', fmtShort(out30) + '₮',
+            `${trend(out30, outPrev)} өмнөх 30 хоногоос`, svgSpark(dOut, '#f97316'))}
+      ${kpi('📥', 'var(--ac-soft)', 'Орлого · 30 хоног', fmtShort(in30) + '₮',
+            `${trend(in30, inPrev)} өмнөх 30 хоногоос`, svgSpark(dIn, '#7c3aed'))}
+
+      <div class="card span2">
+        <div class="card-h">
+          <div class="sec-title">Барааны хөдөлгөөн <span style="font-weight:500;color:var(--mu);font-size:12px">· үнийн дүнгээр</span></div>
+          <div class="seg">
+            <button class="${_dashP === '14d' ? 'on' : ''}" onclick="_dashP='14d';rDash()">14 хоног</button>
+            <button class="${_dashP === '12m' ? 'on' : ''}" onclick="_dashP='12m';rDash()">12 сар</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;font-size:12px;color:var(--mu);margin:-6px 0 6px">
+          <span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:5px"></i>Орлого</span>
+          <span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f97316;margin-right:5px"></i>Зарлага</span>
+        </div>
+        <div class="chart">${movementChart(val, IN, OUT)}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><div class="sec-title">Ангиллаар</div></div>
+        ${catSegs.length ? `<div class="chart" style="display:flex;justify-content:center">${svgDonut(catSegs, fmtShort(totV) + '₮', 'нийт')}</div>
+        <div class="legend" style="margin-top:12px">${catSegs.map(s => `<div class="li"><span class="dot" style="background:${s.color}"></span>${esc(s.label)}<span class="lv">${pct(s.value)}%</span></div>`).join('')}</div>`
+        : '<div class="empty" style="padding:24px">Бараа байхгүй</div>'}
+      </div>
+
+      <div class="card">
+        <div class="card-h"><div class="sec-title">Байршлаар</div></div>
+        ${totV ? `<div class="chart" style="display:flex;justify-content:center">${svgDonut([
+            { label: 'Агуулах', value: vA, color: '#7c3aed' },
+            { label: 'Үйлдвэр', value: vU, color: '#f97316' },
+            { label: 'Тодорхойгүй', value: vX, color: '#94a3b8' }].filter(s => s.value > 0), pct(vA) + '%', 'агуулахад')}</div>
+        <div class="legend" style="margin-top:12px">
+          <div class="li"><span class="dot" style="background:#7c3aed"></span>🏪 Агуулах<span class="lv">${fmtShort(vA)}₮</span></div>
+          <div class="li"><span class="dot" style="background:#f97316"></span>🏭 Үйлдвэр<span class="lv">${fmtShort(vU)}₮</span></div>
+          ${vX > 0 ? `<div class="li" title="Байршилгүй бүртгэгдсэн (хуучин) үлдэгдэл"><span class="dot" style="background:#94a3b8"></span>Тодорхойгүй<span class="lv">${fmtShort(vX)}₮</span></div>` : ''}
+        </div>` : '<div class="empty" style="padding:24px">Үлдэгдэл байхгүй</div>'}
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <div class="sec-title">🔥 Их хэрэглэдэг</div>
+          <div class="seg" id="tu-seg">
+            <button data-d="7" onclick="renderTopUsed(7)">7х</button>
+            <button data-d="30" onclick="renderTopUsed(30)">Сар</button>
+            <button data-d="0" onclick="renderTopUsed(0)">Бүгд</button>
+          </div>
+        </div>
+        <div id="top-used-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <div class="sec-title">⚠ Дутагдаж буй <span style="color:var(--or);font-weight:800">${lw.length}</span></div>
+          ${lw.length ? `<button class="btn bd bsm" onclick="go('purchase')">Захиалах</button>` : ''}
+        </div>
+        ${lowSorted.slice(0, 6).map(i => {
+          const r = Math.min(100, Math.round(i.qty / (i.minQty || 1) * 100));
+          return `<div class="rowi" style="cursor:pointer" onclick="showItemDetail(${i.id})">
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px">
+              <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.name)}</span>
+              <span style="white-space:nowrap;color:${i.qty <= 0 ? 'var(--red)' : 'var(--or)'};font-weight:700">${i.qty} <span style="color:var(--mu);font-weight:400">/ ${i.minQty} ${esc(i.unit)}</span></span>
+            </div>
+            <div class="pbar"><i style="width:${Math.max(r, 3)}%;background:${i.qty <= 0 ? 'var(--red)' : 'linear-gradient(90deg,#f59e0b,#f97316)'}"></i></div>
+          </div>`;
+        }).join('') || '<div class="empty" style="padding:24px"><div class="ei">✅</div>Бүх бараа хангалттай</div>'}
+        ${lw.length > 6 ? `<div style="text-align:center;margin-top:8px"><a href="#" onclick="go('items');return false" style="font-size:12px;color:var(--ac-tx)">Бүгдийг харах (${lw.length}) →</a></div>` : ''}
+      </div>
+
+      <div class="card span2">
+        <div class="card-h">
+          <div class="sec-title">Сүүлийн гүйлгээ</div>
+          <button class="btn bd bsm" onclick="go('hist')">Бүгд →</button>
+        </div>
+        ${txlog.slice(0, 7).map(h => {
+          const r = recvOf(h);
+          return `<div class="rowi" style="display:flex;align-items:center;gap:10px;font-size:13px">
+            ${badge(h.action)}
+            <span style="font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.name)}</span>
+            <span style="white-space:nowrap;font-weight:700">${h.qty} <span style="font-weight:400;color:var(--mu)">${esc(h.unit || '')}</span></span>
+            <span style="white-space:nowrap;font-size:11px;color:var(--mu);width:150px;text-align:right;overflow:hidden;text-overflow:ellipsis">${r ? '👷 ' + esc(r.name) + ' · ' : h.jobNo ? esc(h.jobNo) + ' · ' : ''}${esc(h.date || '')}</span>
+          </div>`;
+        }).join('') || '<div class="empty" style="padding:24px">Гүйлгээ байхгүй</div>'}
+      </div>
+    </div>`;
+  renderTopUsed(_tuDays);
 }
 
-// ── Top Used Widget ───────────────────────────────────
+// ── Хөдөлгөөний график (14 хоног / 12 сар) ─────────────
+let _dashP = '14d';
+function movementChart(val, IN, OUT) {
+  const labels = [], a = [], b = [], keyOf = [];
+  if (_dashP === '14d') {
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - i);
+      keyOf.push(d.toISOString().slice(0, 10)); labels.push((d.getMonth() + 1) + '/' + d.getDate());
+    }
+  } else {
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
+      keyOf.push(d.toISOString().slice(0, 7)); labels.push((d.getMonth() + 1) + '-р сар');
+    }
+  }
+  const pos = {}; keyOf.forEach((k, i) => { pos[k] = i; a.push(0); b.push(0); });
+  const klen = _dashP === '14d' ? 10 : 7;
+  txlog.forEach(t => {
+    const k = (t.date || '').slice(0, klen); const i = pos[k]; if (i == null) return;
+    if (IN.includes(t.action)) a[i] += val(t);
+    else if (OUT.includes(t.action)) b[i] += val(t);
+  });
+  if (!a.some(Boolean) && !b.some(Boolean)) return '<div class="empty" style="padding:50px 20px">Энэ хугацаанд хөдөлгөөн алга</div>';
+  return svgBars(labels, a, b);
+}
+
+// ── SVG графикууд (интернэтгүй ажиллана) ───────────────
+const CHART_COLORS = ['#7c3aed', '#f97316', '#ef4444', '#a78bfa', '#fb923c', '#ec4899', '#06b6d4', '#facc15', '#94a3b8'];
+let _gid = 0;
+function fmtShort(n) {
+  n = Number(n) || 0; const a = Math.abs(n);
+  if (a >= 1e9) return (n / 1e9).toFixed(a >= 1e10 ? 0 : 1).replace(/\.0$/, '') + ' тэрбум';
+  if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + ' сая';
+  if (a >= 1e4) return Math.round(n / 1e3) + ' мян';
+  return Math.round(n).toLocaleString('mn-MN');
+}
+function svgSpark(vals, color) {
+  if (!vals.some(Boolean)) return '';
+  const id = 'sp' + (++_gid), max = Math.max(...vals) || 1, n = vals.length;
+  const pts = vals.map((v, i) => [i / (n - 1) * 100, 38 - v / max * 32]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ');
+  return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L100 40 L0 40 Z" fill="url(#${id})"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+function svgDonut(segs, center, sub) {
+  const total = segs.reduce((s, x) => s + x.value, 0) || 1;
+  const R = 62, C = 2 * Math.PI * R, gap = segs.length > 1 ? 3 : 0;
+  let off = 0;
+  const arcs = segs.map(s => {
+    const len = Math.max(0, s.value / total * C - gap);
+    const el = `<circle cx="80" cy="80" r="${R}" fill="none" stroke="${s.color}" stroke-width="20" stroke-linecap="butt"
+      stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 80 80)"><title>${esc(s.label)}: ${Math.round(s.value / total * 100)}%</title></circle>`;
+    off += s.value / total * C; return el;
+  }).join('');
+  return `<svg viewBox="0 0 160 160" width="170" height="170" role="img">
+    <circle cx="80" cy="80" r="${R}" fill="none" stroke="var(--s3)" stroke-width="20"/>${arcs}
+    <text x="80" y="78" text-anchor="middle" style="fill:var(--tx);font-size:17px;font-weight:800">${esc(center)}</text>
+    <text x="80" y="96" text-anchor="middle" style="fill:var(--mu);font-size:11px">${esc(sub || '')}</text>
+  </svg>`;
+}
+function svgBars(labels, a, b) {
+  const W = 640, H = 270, L = 52, Rm = 8, T = 12, B = 26, n = labels.length;
+  const max = Math.max(...a, ...b, 1);
+  const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
+  const ih = H - T - B, iw = W - L - Rm, gw = iw / n, bw = Math.min(16, gw * .32);
+  const y = v => T + ih - v / nice * ih;
+  const id1 = 'bg' + (++_gid), id2 = 'bg' + (++_gid);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = nice * k / 4, yy = y(v); g += `<line class="gl" x1="${L}" x2="${W - Rm}" y1="${yy}" y2="${yy}"/><text x="${L - 8}" y="${yy + 3}" text-anchor="end">${fmtShort(v)}</text>`; }
+  const every = n > 14 ? 2 : 1;
+  const bars = labels.map((lb, i) => {
+    const cx = L + gw * i + gw / 2, ha = y(0) - y(a[i]), hb = y(0) - y(b[i]);
+    return `<rect class="bar" x="${cx - bw - 1.5}" y="${y(a[i])}" width="${bw}" height="${Math.max(0, ha)}" rx="4" fill="url(#${id1})"><title>${lb} · Орлого: ${fmtShort(a[i])}₮</title></rect>
+      <rect class="bar" x="${cx + 1.5}" y="${y(b[i])}" width="${bw}" height="${Math.max(0, hb)}" rx="4" fill="url(#${id2})"><title>${lb} · Зарлага: ${fmtShort(b[i])}₮</title></rect>
+      ${i % every === 0 ? `<text x="${cx}" y="${H - 8}" text-anchor="middle">${lb}</text>` : ''}`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" role="img" aria-label="Орлого, зарлагын график" style="display:block">
+    <defs>
+      <linearGradient id="${id1}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+      <linearGradient id="${id2}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    </defs>${g}${bars}</svg>`;
+}
+
+// ── Их хэрэглэдэг бараа ────────────────────────────────
 let _tuDays = 7;
 function renderTopUsed(days) {
   _tuDays = days;
-  // Tab styles
-  ['7','30','0'].forEach(d => {
-    const el = document.getElementById('tu-'+d);
-    if (!el) return;
-    const active = String(days) === d;
-    el.style.background = active ? '#fef3c7' : '#f5f5f4';
-    el.style.color = active ? '#92400e' : '#44403c';
-    el.style.borderColor = active ? '#fcd34d' : '#e7e5e0';
-  });
-  const usageActions = ['Зарлага','Ажлын зарлага','Акт','Шилжүүлэг'];
-  const now = new Date();
-  const cutoff = days > 0 ? new Date(now.getTime() - days*24*60*60*1000).toISOString().slice(0,10) : null;
+  document.querySelectorAll('#tu-seg button').forEach(b => b.classList.toggle('on', b.dataset.d === String(days)));
+  const usage = ['Зарлага', 'Ажлын зарлага', 'Акт', 'Шилжүүлэг'];
+  const cutoff = days > 0 ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : null;
   const map = {};
   txlog.forEach(t => {
-    if (!usageActions.includes(t.action)) return;
-    if (cutoff && t.date < cutoff) return;
-    map[t.name] = (map[t.name]||0) + (parseFloat(t.qty)||0);
+    if (!usage.includes(t.action)) return;
+    if (cutoff && (t.date || '') < cutoff) return;
+    map[t.name] = (map[t.name] || 0) + (parseFloat(t.qty) || 0);
   });
-  const sorted = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const maxQ = sorted[0]?.[1] || 1;
-  const el = document.getElementById('top-used-list');
-  if (!el) return;
-  if (!sorted.length) {
-    el.innerHTML = '<div style="color:var(--mu);font-size:13px;padding:4px 0">Энэ хугацаанд хэрэглэлт байхгүй</div>';
-    return;
-  }
-  el.innerHTML = sorted.map(([name, qty], i) => {
-    const item = items.find(it=>it.name===name);
-    const unit = item?.unit || '';
-    const pct = (qty/maxQ*100).toFixed(0);
-    const colors = ['#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#f59e0b','#64748b'];
-    const col = colors[i] || '#64748b';
-    return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f5f5f4">
-      <div style="width:20px;height:20px;background:${col};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700;flex-shrink:0">${i+1}</div>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</div>
-        <div style="height:4px;background:#f0f0ee;border-radius:2px;margin-top:3px"><div style="height:4px;background:${col};border-radius:2px;width:${pct}%;transition:width .3s"></div></div>
+  const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const el = document.getElementById('top-used-list'); if (!el) return;
+  if (!sorted.length) { el.innerHTML = '<div class="empty" style="padding:24px">Энэ хугацаанд хэрэглээ алга</div>'; return; }
+  const maxQ = sorted[0][1] || 1;
+  el.innerHTML = sorted.map(([name, qty]) => {
+    const it = items.find(i => i.name === name);
+    return `<div class="rowi"${it ? ` style="cursor:pointer" onclick="showItemDetail(${it.id})"` : ''}>
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>
+        <span style="font-weight:700;white-space:nowrap">${+qty.toFixed(2)} <span style="font-weight:400;color:var(--mu)">${esc(it?.unit || '')}</span></span>
       </div>
-      <div style="font-size:13px;font-weight:700;color:${col};white-space:nowrap;flex-shrink:0">${qty} <span style="font-size:10px;font-weight:400;color:var(--mu)">${esc(unit)}</span></div>
+      <div class="pbar"><i style="width:${Math.max(4, qty / maxQ * 100).toFixed(0)}%"></i></div>
     </div>`;
   }).join('');
 }
+
+// ── Гэгээлэг / Харанхуй горим ──────────────────────────
+function curTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+function setThemeLabel() { const l = document.getElementById('theme-lbl'); if (l) l.textContent = curTheme() === 'dark' ? 'Харанхуй' : 'Гэгээлэг'; }
+function toggleTheme() {
+  const t = curTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('ag_theme', t); } catch (e) {}
+  setThemeLabel();
+}
+setTimeout(setThemeLabel, 0);
 
 // ═══════════════════════════════════════════════════════
 // ITEMS LIST
@@ -4315,7 +4641,7 @@ function showItemDetail(id) {
 
   const ov = document.createElement('div'); ov.className = 'mov';
   ov.onclick = e => { if(e.target===ov) closeM(); };
-  ov.innerHTML = `<div class="modal" style="width:620px;max-height:85vh;overflow-y:auto;position:relative;padding-top:0">
+  ov.innerHTML = `<div class="modal" style="width:820px;max-height:85vh;overflow-y:auto;position:relative;padding-top:0">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 26px 14px;position:sticky;top:0;background:var(--wh);z-index:10;border-bottom:1px solid var(--br);margin:0 -26px 16px;border-radius:16px 16px 0 0">
       <div>
         <h3 style="margin:0;font-size:18px">${esc(it.name)}</h3>
