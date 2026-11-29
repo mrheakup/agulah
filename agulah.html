@@ -226,6 +226,11 @@ input[type=checkbox]{accent-color:var(--ac)}
 
 @media print{#sb,#topbar,.tbar,.mact,.btn{display:none!important}#content{padding:0}#main{overflow:visible}.card{break-inside:avoid;box-shadow:none}}
 </style>
+<!-- qrcode-generator 1.4.4 (c) Kazuhiko Arase, MIT — интернэтгүй QR үүсгэнэ -->
+<script>// Copyright (c) 2009 Kazuhiko Arase
+// Licensed under the MIT license:
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(t,r){var e=n("友");if(2!=e.length||38726!=(e[0]<<8|e[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
 <script>
 // Горимыг хуудас зурагдахаас өмнө тохируулна (анивчихгүйн тулд)
 (function(){ try { var t = localStorage.getItem('ag_theme'); if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch(e) { document.documentElement.setAttribute('data-theme','light'); } })();
@@ -247,6 +252,8 @@ input[type=checkbox]{accent-color:var(--ac)}
   <div class="nav-sec">Гүйлгээ</div>
   <div class="nav"    id="nav-use"     onclick="go('use')">🔧 Ажлын зарлага</div>
   <div class="nav"    id="nav-joblist" onclick="go('joblist')">📁 Ажлын файл жагсаалт</div>
+  <div class="nav"    id="nav-tools"   onclick="go('tools')">🧰 Багаж олгох / буцаах <span class="nbadge" id="tbadge">0</span></div>
+  <div class="nav"    id="nav-count"   onclick="go('count')">🔢 Тооллого</div>
   <div class="nav"    id="nav-hist"    onclick="go('hist')">🕐 Гүйлгээний түүх</div>
   <div class="nav-sec">Баримт бичиг</div>
   <div class="nav"    id="nav-purchase" onclick="go('purchase')">🛒 Худалдан авалт</div>
@@ -254,6 +261,7 @@ input[type=checkbox]{accent-color:var(--ac)}
   <div class="nav"    id="nav-damage"  onclick="go('damage')">&#9888; Эвдрэлийн тайлан</div>
   <div class="nav-sec">Шинжилгээ</div>
   <div class="nav"    id="nav-report"    onclick="go('report')">📊 Тайлан & Дүн шинжилгээ</div>
+  <div class="nav"    id="nav-reorder"   onclick="go('reorder')">📈 Захиалгын санал</div>
   <div class="nav"    id="nav-emps"      onclick="go('emps')">👷 Ажилтны олголт</div>
   <div class="nav"    id="nav-archive"   onclick="go('archive')">🗄 Архив</div>
   <div class="nav"    id="nav-suppliers" onclick="go('suppliers')">🏭 Нийлүүлэгчид</div>
@@ -268,6 +276,8 @@ input[type=checkbox]{accent-color:var(--ac)}
   <div id="topbar">
     <div class="ptitle" id="ptitle">Хяналтын самбар</div>
     <div style="display:flex;align-items:center;gap:12px">
+      <input id="scanbox" placeholder="▦ Баркод уншуулах / SKU" title="USB уншигчаар шошго уншуулах эсвэл SKU бичээд Enter" autocomplete="off"
+        style="width:210px;padding:7px 12px;font-size:12px" onkeydown="if(event.key==='Enter'){event.preventDefault();const v=this.value;this.value='';handleScan(v);}">
       <span id="srv-indicator" style="font-size:11px;display:none"></span>
       <span id="user-badge" style="font-size:12px;background:#292524;color:#e7e5e4;padding:4px 10px;border-radius:99px;cursor:pointer;display:none" onclick="showUserMenu()"></span>
       <div style="font-size:12px;color:var(--mu)" id="tdate"></div>
@@ -337,6 +347,8 @@ const K = {
   units:    'ag_units_v3',
   company:  'ag_company_v3',
   damages:  'ag_damages_v3',
+  loans:    'ag_loans_v3',
+  counts:   'ag_counts_v3',
   users:    'ag_users_v3',
   suppliers:'ag_suppliers_v3',
   budgets:  'ag_budgets_v3',
@@ -376,6 +388,8 @@ async function loadFromServer() {
     if (d.purchase && d.purchase.length) purchase = d.purchase;
     if (d.acts     && d.acts.length)     acts     = d.acts;
     if (d.damages  && d.damages.length)  damages  = d.damages;
+    if (Array.isArray(d.loans))  loans  = d.loans;
+    if (Array.isArray(d.counts)) counts = d.counts;
     if (d.cats     && d.cats.length)     cats     = d.cats;
     if (d.units    && d.units.length)    units    = d.units;
     if (d.company)   company   = d.company;
@@ -398,7 +412,7 @@ async function loadFromServer() {
 let _saveTimer = null, _savePending = false, _saveChain = Promise.resolve();
 
 function _payload() {
-  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, _rev: _srvRev };
+  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, _rev: _srvRev };
 }
 
 async function _doSave() {
@@ -504,6 +518,8 @@ const DEF_ITEMS = [
 // STATE
 // ═══════════════════════════════════════════════════════
 let damages   = ls_get(K.damages,   []);
+let loans     = ls_get(K.loans,     []);   // багаж олголт
+let counts    = ls_get(K.counts,    []);   // тооллого
 let suppliers = ls_get(K.suppliers, []);
 let budgets   = ls_get(K.budgets,   []);
 let archive   = ls_get(K.archive,   {items:[],purchase:[],acts:[],damages:[]});
@@ -546,6 +562,8 @@ function save_all() {
     ls_set(K.units,    units);
     ls_set(K.company,  company);
     ls_set(K.damages,  damages);
+    ls_set(K.loans,    loans);
+    ls_set(K.counts,   counts);
     ls_set(K.suppliers, suppliers);
     ls_set(K.budgets,   budgets);
     ls_set(K.archive,   archive);
@@ -621,8 +639,8 @@ function calcLocQty(itemName) {
   logs.forEach(t => {
     const q = t.qty || 0;
     const loc = (t.location || 'агуулах').toLowerCase();
-    const isIn  = ['орлого','шинэ бараа'].includes((t.action||'').toLowerCase());
-    const isOut = ['зарлага','ажлын зарлага','акт','устгасан'].includes((t.action||'').toLowerCase());
+    const isIn  = ['орлого','шинэ бараа','тооллого (илүү)'].includes((t.action||'').toLowerCase());
+    const isOut = ['зарлага','ажлын зарлага','акт','устгасан','тооллого (дутуу)'].includes((t.action||'').toLowerCase());
     const isMove = t.action === 'Шилжүүлэг';
     if (isMove) {
       // Агуулахаас үйлдвэрт шилжүүлэг
@@ -658,7 +676,9 @@ function badge(action) {
     'Орлого':'#dcfce7;color:#16a34a','Зарлага':'#fee2e2;color:#dc2626',
     'Ажлын зарлага':'#fef3c7;color:#b45309','Устгасан':'#fee2e2;color:#dc2626',
     'Шинэ бараа':'#dbeafe;color:#1d4ed8','Засварласан':'#fef9c3;color:#a16207',
-    'Акт':'#f3e8ff;color:#7c3aed'
+    'Акт':'#f3e8ff;color:#7c3aed',
+    'Багаж олгосон':'#fff7ed;color:#b45309','Багаж буцаасан':'#f0fdfa;color:#0f766e',
+    'Тооллого (илүү)':'#dbeafe;color:#1d4ed8','Тооллого (дутуу)':'#fee2e2;color:#dc2626'
   };
   const c=m[action]||'#f3f4f6;color:#374151';
   return `<span class="badge" style="background:${c}">${esc(action)}</span>`;
@@ -673,6 +693,7 @@ const titles = {
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
   act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
   suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт (хэн юу авсан)',
+  tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
 function go(v) {
@@ -687,6 +708,7 @@ function go(v) {
 function updBadge() {
   const b=document.getElementById('lbadge'), n=low().length;
   b.textContent=n; b.style.display=n>0?'inline':'none';
+  updateToolBadge();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -733,7 +755,7 @@ function render() {
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
     }
   }
-  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps};
+  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder};
   updateSbLogo();
   checkLowStockNotif();
   if(fn[view]) fn[view]();
@@ -1118,6 +1140,7 @@ function rItems() {
       <div class="sp"></div>
       <button class="btn bd bsm" onclick="exportExcel('items')">📊 Excel</button>
       <button class="btn bd bsm" onclick="exportByCat()" title="Одоогийн ангилалаар үлдэгдэл экспортлох">📦 Ангилалаар</button>
+      <button class="btn bd bsm" onclick="printItemLabels()" title="Шүүсэн бараануудын QR шошго хэвлэх (A4, 3×9)">🏷 Шошго</button>
       <button class="btn bd bsm" onclick="printItemsReport()">📄 PDF тайлан</button>
       <button class="btn bd bsm" onclick="toggleArchItems()" id="arch-items-btn"
         style="${'window._showArchItems?"background:#fef3c7;color:#92400e":""'}"
@@ -3023,7 +3046,7 @@ function doExport() {
   const data = {
     version: 3,
     exported: new Date().toISOString(),
-    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, users
+    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url  = URL.createObjectURL(blob);
@@ -3063,6 +3086,8 @@ function doMergeImport(input) {
       if (d.purchase) purchase = mergeById(purchase, d.purchase);
       // Damages — нэмэх
       if (d.damages)  damages  = mergeById(damages, d.damages);
+      if (d.loans)    loans    = mergeById(loans, d.loans);
+      if (d.counts)   counts   = mergeById(counts, d.counts);
       // Suppliers — нэмэх
       if (d.suppliers) suppliers = mergeById(suppliers, d.suppliers);
       // Budgets — нэмэх
@@ -3119,6 +3144,8 @@ function doImport(input) {
       if(d.units)    units    = d.units;
       if(d.company)  company  = d.company;
       if(d.damages)   damages   = d.damages;
+      if(d.loans)     loans     = d.loans;
+      if(d.counts)    counts    = d.counts;
       if(d.suppliers) suppliers = d.suppliers;
       if(d.budgets)   budgets   = d.budgets;
       if(d.archive)   archive   = d.archive;
@@ -3621,16 +3648,16 @@ const ROLES = {
 
 // Nav items allowed per role (worker sees limited nav)
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps'],
-  worker:  ['dash','items','use','joblist','purchase'],
+  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder'],
+  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder'],
+  worker:  ['dash','items','use','joblist','purchase','tools','count'],
 };
 
 function applyRoleNav() {
   if (!users.length) return; // no user system set up yet
   const role = _currentUser?.role || 'worker';
   const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps'];
+  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder'];
   allNavIds.forEach(id => {
     const el = document.getElementById('nav-' + id);
     if (el) el.style.display = allowed.includes(id) ? '' : 'none';
@@ -3871,59 +3898,19 @@ function showQR(itemId) {
   const ov = document.createElement('div'); ov.className = 'mov';
   ov.innerHTML = `<div class="modal" style="width:340px;text-align:center">
     <h3 style="margin-bottom:4px">${esc(it.name)}</h3>
-    <div style="font-size:12px;color:var(--mu);margin-bottom:16px">SKU: ${esc(it.sku||it.id)}</div>
-    <div id="qrbox" style="display:inline-block;padding:16px;background:#fff;border:1px solid var(--br);border-radius:8px;margin-bottom:16px"></div>
-    <div style="font-size:11px;color:var(--mu);margin-bottom:16px">
-      ${esc(it.cat)} · ${it.qty} ${esc(it.unit)} · ${esc(it.loc||'')}
+    <div style="font-size:12px;color:var(--mu);margin-bottom:16px">Код: <b style="font-family:Consolas,monospace">${esc(qrText(it))}</b></div>
+    <div style="display:inline-block;padding:12px;background:#fff;border:1px solid var(--br);border-radius:12px;margin-bottom:14px">
+      <img src="${qrDataURL(qrText(it), 190)}" style="width:190px;height:190px;image-rendering:pixelated;display:block">
     </div>
+    <div style="font-size:11px;color:var(--mu);margin-bottom:16px">${esc(it.cat)} · ${it.qty} ${esc(it.unit)}${it.loc ? ' · ' + esc(it.loc) : ''}</div>
     <div style="display:flex;gap:8px;justify-content:center">
-      <button class="btn bp" onclick="printQR(${it.id})">🖨 Хэвлэх</button>
+      <button class="btn bp" onclick="printLabels([items.find(i=>i.id===${it.id})])">🖨 Шошго хэвлэх</button>
       <button class="btn bd" onclick="closeM()">Хаах</button>
     </div>
   </div>`;
   document.body.appendChild(ov);
-  setTimeout(() => {
-    if (typeof QRCode !== 'undefined') {
-      new QRCode(document.getElementById('qrbox'), {
-        text: it.sku || String(it.id),
-        width: 180, height: 180,
-        colorDark: '#1c1917', colorLight: '#ffffff',
-      });
-    } else {
-      document.getElementById('qrbox').innerHTML = '<div style="padding:20px;font-size:12px;color:var(--mu)">QR library ачааллагдаагүй байна<br>(интернэт холболт шаардлагатай)</div>';
-    }
-  }, 100);
 }
-
-function printQR(itemId) {
-  const it = items.find(i => i.id === itemId); if (!it) return;
-  const canvas = document.querySelector('#qrbox canvas');
-  const imgSrc = canvas ? canvas.toDataURL() : '';
-  const logoHtml = company.logo ? '<img src="'+company.logo+'" style="max-height:30px;margin-bottom:8px">' : '';
-  const qrHtml   = imgSrc ? '<img src="'+imgSrc+'" style="width:150px;height:150px">' : '';
-  const w = window.open('', '_blank');
-  w.document.write(
-    '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
-    '<style>' +
-    'body{font-family:"Segoe UI",sans-serif;text-align:center;padding:30px}' +
-    '.label{border:2px solid #1c1917;border-radius:8px;padding:16px 20px;display:inline-block;max-width:220px}' +
-    '.name{font-size:13px;font-weight:700;margin-bottom:4px}' +
-    '.sku{font-size:11px;color:#78716c;margin-bottom:10px}' +
-    '.info{font-size:10px;color:#78716c;margin-top:8px}' +
-    '@media print{button{display:none}}' +
-    '</style></head><body>' +
-    '<div class="label">' +
-    logoHtml +
-    '<div class="name">'+it.name+'</div>' +
-    '<div class="sku">SKU: '+(it.sku||it.id)+'</div>' +
-    qrHtml +
-    '<div class="info">'+it.cat+' · '+(it.loc||'')+'</div>' +
-    '</div>' +
-    '<br><button onclick="window.print()">Хэвлэх</button>' +
-    '</body></html>'
-  );
-  w.document.close();
-}
+function printQR(itemId) { const it = items.find(i => i.id === itemId); if (it) printLabels([it]); }
 
 // ═══════════════════════════════════════════════════════
 // EXCEL EXPORT
@@ -4429,6 +4416,535 @@ function doSaveLogNote(id) {
 }
 
 // ═══════════════════════════════════════════════════════
+// ТУСЛАХ: огноо
+// ═══════════════════════════════════════════════════════
+const todayISO = () => new Date().toISOString().slice(0, 10);
+function addDaysISO(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
+
+// ═══════════════════════════════════════════════════════
+// 🧰 БАГАЖ ОЛГОХ / БУЦААХ
+// ═══════════════════════════════════════════════════════
+function toolCats() {
+  if (!Array.isArray(company.toolCats)) company.toolCats = cats.filter(c => /багаж|тоног|төхөөрөмж/i.test(c));
+  return company.toolCats;
+}
+function isTool(it) { return !!it && toolCats().includes(it.cat); }
+function activeLoans() { return loans.filter(l => l.status === 'out'); }
+function loanedQty(itemId) { return activeLoans().filter(l => l.itemId === itemId).reduce((s, l) => s + (+l.qty || 0), 0); }
+function availQty(it) { return Math.max(0, (+it.qty || 0) - loanedQty(it.id)); }
+function overdueLoans() { const t = todayISO(); return activeLoans().filter(l => l.due && l.due < t); }
+function updateToolBadge() {
+  const b = document.getElementById('tbadge'); if (!b) return;
+  const n = overdueLoans().length;
+  b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; b.style.background = 'var(--red)';
+  b.title = n ? n + ' багаж буцаах хугацаа хэтэрсэн' : '';
+}
+function dueCell(l) {
+  if (!l.due) return '<span style="color:var(--mu)">—</span>';
+  const d = daysBetween(todayISO(), l.due);
+  if (d < 0) return `<span style="color:var(--red);font-weight:700">⏰ ${-d} хоног хэтэрсэн</span><div style="font-size:11px;color:var(--mu)">${esc(l.due)}</div>`;
+  if (d === 0) return `<span style="color:var(--or);font-weight:700">Өнөөдөр</span>`;
+  return `<span>${d} хоногийн дараа</span><div style="font-size:11px;color:var(--mu)">${esc(l.due)}</div>`;
+}
+const COND = { ok: '✅ Хэвийн', dmg: '🛠 Эвдэрсэн — засвартай', lost: '❌ Гээгдсэн / актлах' };
+
+let _toolTab = 'out';
+function rTools() {
+  updateToolBadge();
+  const act = activeLoans().slice().sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const tools = items.filter(i => !i.archived && isTool(i)).sort((a, b) => a.name.localeCompare(b.name, 'mn'));
+  const hist = loans.filter(l => l.status === 'returned').sort((a, b) => (b.retDate || '').localeCompare(a.retDate || '')).slice(0, 300);
+  const od = overdueLoans().length;
+  const tset = new Set(toolCats());
+  let body = '';
+  if (_toolTab === 'out') {
+    body = act.length ? `<table><thead><tr><th>Багаж</th><th>Тоо</th><th>Хэнд</th><th>Олгосон</th><th>Буцаах</th><th>Ажил / тайлбар</th><th></th></tr></thead><tbody>
+      ${act.map(l => `<tr${l.due && l.due < todayISO() ? ' style="background:rgba(239,68,68,.06)"' : ''}>
+        <td style="font-weight:600">${esc(l.name)}</td>
+        <td style="white-space:nowrap">${l.qty} ${esc(l.unit || '')}</td>
+        <td style="white-space:nowrap;color:#0f766e;font-weight:600">👷 ${esc(l.emp)}</td>
+        <td style="white-space:nowrap;font-size:12px;color:var(--mu)">${esc(l.out)}<div>${daysBetween(l.out, todayISO())} хоног</div></td>
+        <td style="white-space:nowrap;font-size:13px">${dueCell(l)}</td>
+        <td style="font-size:12px">${l.jobNo ? `<span style="color:#7c3aed;font-weight:600">${esc(l.jobNo)}</span> ` : ''}${esc(l.note || '')}</td>
+        <td style="white-space:nowrap"><button class="btn bp bsm" onclick="openReturn(${l.id})">↩ Буцаан авах</button></td>
+      </tr>`).join('')}</tbody></table>`
+      : '<div class="empty"><div class="ei">🧰</div>Одоогоор олгосон багаж алга</div>';
+  } else if (_toolTab === 'list') {
+    body = tools.length ? `<table><thead><tr><th>Багаж</th><th>Ангилал</th><th style="text-align:center">Нийт</th><th style="text-align:center">Олгосон</th><th style="text-align:center">Бэлэн</th><th>Хэнд байгаа</th><th></th></tr></thead><tbody>
+      ${tools.map(i => {
+        const out = activeLoans().filter(l => l.itemId === i.id), av = availQty(i);
+        return `<tr>
+          <td style="font-weight:600;cursor:pointer" onclick="showItemDetail(${i.id})">${esc(i.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(i.sku || '')}</div></td>
+          <td style="font-size:12px">${esc(i.cat)}</td>
+          <td style="text-align:center">${i.qty}</td>
+          <td style="text-align:center;color:var(--or);font-weight:700">${loanedQty(i.id) || ''}</td>
+          <td style="text-align:center;font-weight:700;color:${av ? '#16a34a' : 'var(--red)'}">${av}</td>
+          <td style="font-size:12px">${out.map(l => `<span style="display:inline-block;background:#f0fdfa;color:#0f766e;border-radius:99px;padding:1px 8px;margin:1px">${esc(l.emp)}${l.qty > 1 ? ' ×' + l.qty : ''}${l.due && l.due < todayISO() ? ' ⏰' : ''}</span>`).join('')}</td>
+          <td>${av ? `<button class="btn bd bsm" onclick="openLoan(${i.id})">Олгох →</button>` : ''}</td>
+        </tr>`;
+      }).join('')}</tbody></table>`
+      : `<div class="empty"><div class="ei">🧰</div>Багажийн ангилал сонгогдоогүй байна.<br>Доорх тохиргооноос багажийн ангиллыг чагтална уу.</div>`;
+  } else {
+    body = hist.length ? `<table><thead><tr><th>Буцаасан</th><th>Багаж</th><th>Тоо</th><th>Хэн</th><th>Хугацаа</th><th>Байдал</th><th>Тэмдэглэл</th></tr></thead><tbody>
+      ${hist.map(l => {
+        const late = l.due && l.retDate > l.due ? daysBetween(l.due, l.retDate) : 0;
+        return `<tr>
+          <td style="font-size:12px;white-space:nowrap">${esc(l.retDate || '')}</td>
+          <td style="font-weight:600">${esc(l.name)}</td>
+          <td style="white-space:nowrap">${l.qty} ${esc(l.unit || '')}</td>
+          <td style="white-space:nowrap">👷 ${esc(l.emp)}</td>
+          <td style="font-size:12px;white-space:nowrap">${esc(l.out)} → ${esc(l.retDate || '')}${late ? `<div style="color:var(--red)">${late} хоног хоцорсон</div>` : ''}</td>
+          <td style="font-size:12px;white-space:nowrap">${COND[l.cond] || ''}</td>
+          <td style="font-size:12px">${esc(l.retNote || '')}</td>
+        </tr>`;
+      }).join('')}</tbody></table>`
+      : '<div class="empty"><div class="ei">📄</div>Буцаалтын түүх хоосон</div>';
+  }
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <div class="seg">
+        <button class="${_toolTab === 'out' ? 'on' : ''}" onclick="_toolTab='out';rTools()">Олгосон (${act.length})</button>
+        <button class="${_toolTab === 'list' ? 'on' : ''}" onclick="_toolTab='list';rTools()">Багажийн жагсаалт (${tools.length})</button>
+        <button class="${_toolTab === 'hist' ? 'on' : ''}" onclick="_toolTab='hist';rTools()">Түүх</button>
+      </div>
+      ${od ? `<span class="badge" style="background:#fee2e2;color:#dc2626">⏰ ${od} хугацаа хэтэрсэн</span>` : ''}
+      <div class="sp"></div>
+      <button class="btn bd bsm" onclick="printLabels(items.filter(i=>!i.archived&&isTool(i)))">🏷 Багажийн шошго</button>
+      <button class="btn bp" onclick="openLoan()">+ Багаж олгох</button>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">${body}</div>
+    <div class="card">
+      <div class="sec-title">⚙ Багажийн ангилал</div>
+      <div style="font-size:11px;color:var(--mu);margin:-4px 0 10px">Эдгээр ангиллын барааг олгож, буцаан авна (зарлагадахгүй — эзэмшилд хэвээр үлдэнэ).</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 18px">${cats.map(c => `<label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400;cursor:pointer"><input type="checkbox" ${tset.has(c) ? 'checked' : ''} onchange="toggleToolCat(${esc(JSON.stringify(c))},this.checked)" style="width:auto"> ${esc(c)}</label>`).join('')}</div>
+    </div>`;
+}
+function toggleToolCat(c, on) {
+  const s = new Set(toolCats()); on ? s.add(c) : s.delete(c);
+  company.toolCats = [...s]; save_all(); rTools();
+}
+
+function openLoan(itemId) {
+  const tools = items.filter(i => !i.archived && isTool(i) && availQty(i) > 0).sort((a, b) => a.name.localeCompare(b.name, 'mn'));
+  if (!tools.length) { toast('Олгох боломжтой багаж алга (ангилал тохируулна уу)', true); _toolTab = 'list'; if (view === 'tools') rTools(); return; }
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:460px">
+    <h3>🧰 Багаж олгох</h3>
+    <div class="fg">
+      <div class="fgr full"><label>Багаж <span style="font-weight:400;color:var(--mu)">— шошгыг уншуулж болно</span></label>
+        <select id="lnitem" onchange="loanAvail()">${tools.map(i => `<option value="${i.id}"${i.id === itemId ? ' selected' : ''}>${esc(i.name)} (бэлэн ${availQty(i)})</option>`).join('')}</select>
+        <div id="lnavail" style="font-size:11px;color:var(--mu)"></div></div>
+      <div class="fgr"><label>Тоо</label><input id="lnqty" type="number" min="1" step="any" value="1"></div>
+      <div class="fgr"><label>Буцаах огноо</label><input id="lndue" type="date" value="${addDaysISO(7)}"></div>
+      <div class="fgr full"><label>👷 Хэнд олгох <span style="color:#dc2626">*</span></label><input id="lnemp" list="emp-dl" autocomplete="off" placeholder="Ажилтны нэр">${empDatalist()}</div>
+      <div class="fgr"><label>Ажлын дугаар</label><input id="lnjob" placeholder="заавал биш"></div>
+      <div class="fgr"><label>Тайлбар</label><input id="lnnote" placeholder="Жш: 3-р цех, засварт"></div>
+    </div>
+    <div class="mact"><button class="btn bp" onclick="doLoan()">✓ Олгох</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  loanAvail();
+  setTimeout(() => document.getElementById('lnemp')?.focus(), 50);
+}
+function loanAvail() {
+  const it = items.find(i => i.id === +document.getElementById('lnitem')?.value);
+  const el = document.getElementById('lnavail');
+  if (it && el) el.textContent = `Нийт ${it.qty} ${it.unit} · олгосон ${loanedQty(it.id)} · бэлэн ${availQty(it)}`;
+}
+function doLoan() {
+  const it = items.find(i => i.id === +document.getElementById('lnitem').value);
+  const qty = parseFloat(document.getElementById('lnqty').value);
+  let emp = document.getElementById('lnemp').value.trim();
+  const due = document.getElementById('lndue').value;
+  const jobNo = document.getElementById('lnjob').value.trim();
+  const note = document.getElementById('lnnote').value.trim();
+  if (!it) return;
+  if (!qty || qty <= 0) { alert('Тоо оруулна уу!'); return; }
+  if (!emp) { alert('Хэнд олгохыг бичнэ үү!'); document.getElementById('lnemp').focus(); return; }
+  if (qty > availQty(it)) { alert(`Бэлэн ${availQty(it)} ${it.unit} л байна!`); return; }
+  emp = rememberEmp(emp);
+  loans.unshift({ id: gid(), itemId: it.id, name: it.name, unit: it.unit, qty, emp, out: todayISO(), due, jobNo, note, status: 'out' });
+  addLog('Багаж олгосон', it.name, qty, it.unit, jobNo, todayISO(), '', [note, due ? 'буцаах: ' + due : ''].filter(Boolean).join(' · '), emp);
+  save_all(); closeM(); toast(`🧰 ${it.name} → ${emp}`);
+  if (view === 'tools') rTools(); else render();
+  updateToolBadge();
+}
+
+function openReturn(id) {
+  const l = loans.find(x => x.id === id); if (!l) return;
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:440px">
+    <h3>↩ Багаж буцаан авах</h3>
+    <div style="background:#f8f6f1;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">
+      <b>${esc(l.name)}</b> · ${l.qty} ${esc(l.unit || '')}<br>
+      <span style="color:var(--mu)">👷 ${esc(l.emp)} · ${esc(l.out)}-нд олгосон${l.due ? ' · буцаах ' + esc(l.due) : ''}</span>
+    </div>
+    <div class="fg">
+      <div class="fgr"><label>Буцаасан тоо</label><input id="rtqty" type="number" min="0" max="${l.qty}" step="any" value="${l.qty}"></div>
+      <div class="fgr"><label>Байдал</label><select id="rtcond">${Object.entries(COND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="fgr full"><label>Тэмдэглэл</label><input id="rtnote" placeholder="Жш: утас нь гэмтсэн, хайрцаг дутуу..."></div>
+    </div>
+    <div style="font-size:11px;color:var(--mu);margin-top:8px">«Гээгдсэн / актлах» сонговол үлдэгдлээс хасч, акт бичигдэнэ.</div>
+    <div class="mact"><button class="btn bp" onclick="doReturn(${l.id})">✓ Буцаан авах</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function doReturn(id) {
+  const l = loans.find(x => x.id === id); if (!l) return;
+  const q = parseFloat(document.getElementById('rtqty').value);
+  const cond = document.getElementById('rtcond').value;
+  const rn = document.getElementById('rtnote').value.trim();
+  if (!q || q <= 0 || q > l.qty) { alert(`0-ээс их, ${l.qty}-аас ихгүй тоо оруулна уу!`); return; }
+  const rec = { retDate: todayISO(), cond, retNote: rn, status: 'returned' };
+  if (q < l.qty) { l.qty -= q; loans.unshift(Object.assign({}, l, rec, { id: gid(), qty: q })); }
+  else Object.assign(l, rec);
+  const it = items.find(i => i.id === l.itemId) || items.find(i => i.name === l.name);
+  if (cond === 'lost') {
+    if (it) items = items.map(i => i.id === it.id ? Object.assign({}, i, { qty: Math.max(0, i.qty - q) }) : i);
+    addLog('Акт', l.name, q, l.unit, l.jobNo || '', todayISO(), '', `Багаж гээгдсэн/ашиглах боломжгүй${rn ? ' — ' + rn : ''}`, l.emp);
+  } else {
+    addLog('Багаж буцаасан', l.name, q, l.unit, l.jobNo || '', todayISO(), '', COND[cond].replace(/^\S+\s/, '') + (rn ? ' — ' + rn : ''), l.emp);
+  }
+  save_all(); closeM(); toast('↩ Буцаан авлаа' + (cond === 'lost' ? ' · актлагдсан' : ''));
+  updateToolBadge();
+  if (view === 'tools') rTools(); else render();
+}
+
+// ═══════════════════════════════════════════════════════
+// 🔢 ТООЛЛОГО
+// ═══════════════════════════════════════════════════════
+let _countOpen = null, _countQ = '';
+function rCount() {
+  const c = counts.find(x => x.id === _countOpen);
+  if (c) return rCountSheet(c);
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <div style="font-size:13px;color:var(--mu)">Тоолсон тоог оруулахад зөрүүг харуулж, дуусгахад үлдэгдлийг залруулна.</div>
+      <div class="sp"></div>
+      <button class="btn bp" onclick="newCount()">+ Шинэ тооллого</button>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      ${counts.length ? `<table><thead><tr><th>Дугаар</th><th>Огноо</th><th>Хамрах хүрээ</th><th>Явц</th><th>Зөрүү</th><th>Төлөв</th><th></th></tr></thead><tbody>
+        ${counts.map(c => {
+          const done = c.lines.filter(l => l.counted != null).length;
+          const diffs = c.lines.filter(l => l.counted != null && (c.status === 'done' ? l.diff : l.counted - l.sys));
+          const dv = diffs.reduce((s, l) => s + (c.status === 'done' ? l.diff : l.counted - l.sys) * (l.price || 0), 0);
+          return `<tr style="cursor:pointer" onclick="_countOpen=${c.id};rCount()">
+            <td style="font-weight:700">${esc(c.no)}</td>
+            <td style="font-size:12px">${esc(c.date)}</td>
+            <td>${esc(c.cat || 'Бүх бараа')}</td>
+            <td style="min-width:120px"><div style="font-size:12px">${done} / ${c.lines.length}</div><div class="pbar"><i style="width:${c.lines.length ? done / c.lines.length * 100 : 0}%"></i></div></td>
+            <td style="font-size:12px">${diffs.length} бараа · <b style="color:${dv < 0 ? 'var(--red)' : dv > 0 ? '#16a34a' : 'var(--mu)'}">${dv > 0 ? '+' : ''}${fmt(dv)}</b></td>
+            <td>${c.status === 'done' ? '<span class="status-badge s-approved">✓ Дууссан</span>' : '<span class="status-badge s-pending">Тоолж байна</span>'}</td>
+            <td><button class="btn bd bsm">Нээх →</button></td>
+          </tr>`;
+        }).join('')}</tbody></table>`
+        : '<div class="empty"><div class="ei">🔢</div>Тооллого хийгдээгүй байна</div>'}
+    </div>`;
+}
+
+function newCount() {
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:400px">
+    <h3>🔢 Шинэ тооллого</h3>
+    <div class="fgr"><label>Хамрах хүрээ</label>
+      <select id="cntcat"><option value="">Бүх бараа (${items.filter(i => !i.archived).length})</option>
+      ${cats.map(c => `<option value="${esc(c)}">${esc(c)} (${items.filter(i => !i.archived && i.cat === c).length})</option>`).join('')}</select></div>
+    <div style="font-size:12px;color:var(--mu);margin-top:10px">Одоогийн системийн үлдэгдлийг хуулж авна. Тоолж дуусахад зөрүүтэй барааны үлдэгдэл тоолсон тоогоор залруулагдана.</div>
+    <div class="mact"><button class="btn bp" onclick="doNewCount()">Эхлүүлэх</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function doNewCount() {
+  const cat = document.getElementById('cntcat').value;
+  const lines = items.filter(i => !i.archived && (!cat || i.cat === cat))
+    .sort((a, b) => (a.cat || '').localeCompare(b.cat || '', 'mn') || a.name.localeCompare(b.name, 'mn'))
+    .map(i => ({ itemId: i.id, name: i.name, sku: i.sku || '', unit: i.unit, cat: i.cat, loc: i.loc || '', price: +i.price || 0, sys: +i.qty || 0, counted: null }));
+  if (!lines.length) { toast('Бараа алга', true); return; }
+  const no = 'ТО-' + new Date().getFullYear() + '-' + String(counts.length + 1).padStart(3, '0');
+  const c = { id: gid(), no, date: todayISO(), cat, status: 'draft', lines };
+  counts.unshift(c); save_all(); closeM();
+  _countOpen = c.id; _countQ = ''; rCount();
+}
+
+function rCountSheet(c) {
+  const ro = c.status === 'done';
+  const q = _countQ.toLowerCase();
+  const done = c.lines.filter(l => l.counted != null).length;
+  const rows = c.lines.map((l, i) => ({ l, i })).filter(({ l }) => !q || l.name.toLowerCase().includes(q) || (l.sku || '').toLowerCase().includes(q));
+  const diffOf = l => ro ? (l.diff || 0) : (l.counted == null ? null : l.counted - l.sys);
+  const tot = c.lines.reduce((s, l) => { const d = diffOf(l); return d ? s + d * l.price : s; }, 0);
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <button class="btn bd bsm" onclick="_countOpen=null;rCount()">← Буцах</button>
+      <div><b style="font-size:16px">${esc(c.no)}</b> <span style="color:var(--mu);font-size:13px">· ${esc(c.date)} · ${esc(c.cat || 'Бүх бараа')}</span>
+        ${ro ? '<span class="status-badge s-approved" style="margin-left:6px">✓ Дууссан ' + esc(c.doneDate || '') + '</span>' : ''}</div>
+      <div class="sp"></div>
+      <input placeholder="🔍 Шүүх..." value="${esc(_countQ)}" oninput="_countQ=this.value;clearTimeout(window._cqt);window._cqt=setTimeout(()=>rCount(),250)" style="width:170px">
+      <button class="btn bd bsm" onclick="printCount(${c.id},${ro ? "'result'" : "'blank'"})">🖨 ${ro ? 'Тооллогын акт' : 'Тоолох хуудас'}</button>
+      ${ro ? '' : `<button class="btn br2 bsm" onclick="delCount(${c.id})">Устгах</button><button class="btn bp" onclick="finishCount(${c.id})">✅ Дуусгаж залруулах</button>`}
+    </div>
+    <div class="dgrid" style="margin-bottom:16px">
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">Тоолсон</div><div class="kpi-v">${done} / ${c.lines.length}</div><div class="pbar"><i style="width:${done / c.lines.length * 100}%"></i></div></div>
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">Зөрүүтэй бараа</div><div class="kpi-v">${c.lines.filter(l => diffOf(l)).length}</div></div>
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">Зөрүүний дүн</div><div class="kpi-v" style="color:${tot < 0 ? 'var(--red)' : tot > 0 ? '#16a34a' : 'inherit'}" id="cnt-tot">${tot > 0 ? '+' : ''}${fmt(tot)}</div></div>
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">Зөвлөмж</div><div class="kpi-s" style="margin-top:6px">${ro ? 'Үлдэгдэл тоолсон тоогоор залруулагдсан.' : 'Шошгыг уншуулах бүрт тоо +1 нэмэгдэнэ. Хоосон үлдээсэн бараа залруулагдахгүй.'}</div></div>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      <table><thead><tr><th>Бараа</th><th>Байршил</th><th style="text-align:right">Систем</th><th style="width:130px">Тоолсон</th><th style="text-align:right">Зөрүү</th><th style="text-align:right">Дүн</th></tr></thead><tbody>
+      ${rows.map(({ l, i }) => { const d = diffOf(l); return `<tr id="cr-${i}">
+        <td style="font-weight:600">${esc(l.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(l.sku)} · ${esc(l.cat || '')}</div></td>
+        <td style="font-size:12px">${esc(l.loc)}</td>
+        <td style="text-align:right;white-space:nowrap">${ro ? (l.sysAtFinish ?? l.sys) : l.sys} <span style="color:var(--mu)">${esc(l.unit)}</span></td>
+        <td>${ro ? `<b>${l.counted ?? '—'}</b>` : `<input id="ci-${i}" type="number" step="any" min="0" value="${l.counted ?? ''}" oninput="setCount(${c.id},${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('ci-${i + 1}')?.focus()}" style="padding:6px 9px">`}</td>
+        <td id="cd-${i}" style="text-align:right;font-weight:700;white-space:nowrap">${diffHtml(d)}</td>
+        <td id="cv-${i}" style="text-align:right;white-space:nowrap;font-size:12px">${d ? fmt(d * l.price) : ''}</td>
+      </tr>`; }).join('')}
+      </tbody></table>
+    </div>`;
+}
+function diffHtml(d) {
+  if (d == null) return '<span style="color:var(--mu);font-weight:400">—</span>';
+  if (d === 0) return '<span style="color:#16a34a">✓ 0</span>';
+  return `<span style="color:${d < 0 ? 'var(--red)' : '#2563eb'}">${d > 0 ? '+' : ''}${+d.toFixed(3)}</span>`;
+}
+function setCount(cid, i, v) {
+  const c = counts.find(x => x.id === cid); if (!c || c.status === 'done') return;
+  const l = c.lines[i];
+  l.counted = v === '' ? null : Math.max(0, parseFloat(v));
+  const d = l.counted == null ? null : l.counted - l.sys;
+  const cd = document.getElementById('cd-' + i), cv = document.getElementById('cv-' + i);
+  if (cd) cd.innerHTML = diffHtml(d);
+  if (cv) cv.textContent = d ? fmt(d * l.price) : '';
+  clearTimeout(window._cst); window._cst = setTimeout(save_all, 800);
+}
+function countScan(it) {
+  const c = counts.find(x => x.id === _countOpen);
+  if (!c || c.status === 'done') { toast('Энэ тооллого дууссан', true); return; }
+  const i = c.lines.findIndex(l => l.itemId === it.id);
+  if (i < 0) { toast(`${it.name} энэ тооллогод хамаарахгүй`, true); return; }
+  const l = c.lines[i];
+  l.counted = (l.counted || 0) + 1;
+  save_all(); _countQ = ''; rCount();
+  const inp = document.getElementById('ci-' + i);
+  if (inp) { inp.scrollIntoView({ block: 'center' }); inp.focus(); inp.select(); }
+  toast(`+1 ${it.name} → ${l.counted}`);
+}
+function delCount(id) {
+  if (!confirm('Энэ тооллогыг устгах уу? (үлдэгдэлд нөлөөлөхгүй)')) return;
+  counts = counts.filter(c => c.id !== id); _countOpen = null; save_all(); rCount();
+}
+function finishCount(id) {
+  const c = counts.find(x => x.id === id); if (!c) return;
+  const cnt = c.lines.filter(l => l.counted != null);
+  if (!cnt.length) { alert('Нэг ч бараа тоолоогүй байна!'); return; }
+  // Тооллого эхэлснээс хойш гүйлгээ хийгдсэн бол одоогийн үлдэгдэлтэй харьцуулна
+  const chg = cnt.map(l => { const it = items.find(i => i.id === l.itemId); const cur = it ? +it.qty : l.sys; return { l, it, cur, diff: +(l.counted - cur).toFixed(4) }; });
+  const nd = chg.filter(x => x.diff !== 0);
+  const moved = chg.filter(x => x.cur !== x.l.sys).length;
+  if (!confirm(`${cnt.length} бараа тоолсон, ${nd.length} бараанд зөрүүтэй.\n${moved ? `⚠ ${moved} барааны үлдэгдэл тооллого эхэлснээс хойш өөрчлөгдсөн — одоогийн үлдэгдэлтэй харьцуулна.\n` : ''}${c.lines.length - cnt.length ? `${c.lines.length - cnt.length} тоолоогүй бараа өөрчлөгдөхгүй.\n` : ''}\nҮлдэгдлийг залруулах уу?`)) return;
+  chg.forEach(({ l, it, cur, diff }) => {
+    l.sysAtFinish = cur; l.diff = diff;
+    if (!diff || !it) return;
+    items = items.map(i => i.id === it.id ? Object.assign({}, i, { qty: l.counted }) : i);
+    addLog(diff > 0 ? 'Тооллого (илүү)' : 'Тооллого (дутуу)', it.name, Math.abs(diff), it.unit, c.no, todayISO(), 'агуулах', `Тооллого ${c.no}: систем ${cur} → тоолсон ${l.counted}`);
+  });
+  c.status = 'done'; c.doneDate = todayISO();
+  save_all(); toast(`✅ Тооллого дууслаа · ${nd.length} бараа залруулагдлаа`); rCount();
+}
+function printCount(id, mode) {
+  const c = counts.find(x => x.id === id); if (!c) return;
+  const res = mode === 'result';
+  const lines = res ? c.lines.filter(l => l.counted != null) : c.lines;
+  const tot = lines.reduce((s, l) => s + (res ? (l.diff || 0) * l.price : 0), 0);
+  const body = lines.map((l, n) => `<tr><td>${n + 1}</td><td>${esc(l.name)}<div style="font-size:10px;color:#777">${esc(l.sku)}</div></td><td>${esc(l.loc)}</td><td style="text-align:right">${res ? (l.sysAtFinish ?? l.sys) : l.sys} ${esc(l.unit)}</td>
+    <td style="text-align:right">${res ? l.counted : ''}</td>${res ? `<td style="text-align:right;color:${(l.diff || 0) < 0 ? '#dc2626' : '#2563eb'}">${l.diff ? (l.diff > 0 ? '+' : '') + l.diff : '0'}</td><td style="text-align:right">${l.diff ? fmt(l.diff * l.price) : ''}</td>` : '<td style="width:120px"></td>'}</tr>`).join('');
+  const w = window.open('', '_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(c.no) + '</title><style>body{font-family:"Segoe UI",sans-serif;padding:26px;max-width:900px;margin:auto;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:12px}th{background:#f5f5f4;padding:6px 8px;border:1px solid #ddd;font-size:11px;text-align:left}td{padding:6px 8px;border:1px solid #ddd}.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:44px}.sb{border-top:1px solid #333;padding-top:6px;text-align:center;font-size:11px}@media print{button{display:none}}</style></head><body>'
+    + '<button onclick="window.print()" style="margin-bottom:14px;padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">Хэвлэх</button>'
+    + companyHeader()
+    + '<h2 style="margin:4px 0">' + (res ? 'ТООЛЛОГЫН ДҮНГИЙН АКТ' : 'ТООЛЛОГЫН ХУУДАС') + ' № ' + esc(c.no) + '</h2>'
+    + '<div style="color:#666">Огноо: ' + esc(res ? (c.doneDate || c.date) : c.date) + ' · Хамрах хүрээ: ' + esc(c.cat || 'Бүх бараа') + ' · ' + lines.length + ' бараа</div>'
+    + '<table><thead><tr><th>#</th><th>Бараа</th><th>Байршил</th><th>Систем</th><th>Тоолсон</th>' + (res ? '<th>Зөрүү</th><th>Дүн</th>' : '<th>Тэмдэглэл</th>') + '</tr></thead><tbody>' + body + '</tbody></table>'
+    + (res ? '<div style="text-align:right;font-weight:700;font-size:14px;margin-top:10px">Зөрүүний нийт дүн: ' + (tot > 0 ? '+' : '') + fmt(tot) + '</div>' : '')
+    + '<div class="sign"><div class="sb">Тоолсон</div><div class="sb">Хянасан</div><div class="sb">Нярав</div></div></body></html>');
+  w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════
+// 📈 ЗАХИАЛГЫН САНАЛ БА ТААМАГ
+// ═══════════════════════════════════════════════════════
+const USE_DAYS = 90;
+function reorderData() {
+  const lead = +company.leadDays || 14, cover = +company.coverDays || 30;
+  const since = addDaysISO(-USE_DAYS);
+  const use = {}, pend = {};
+  txlog.forEach(t => { if (['Зарлага', 'Ажлын зарлага', 'Акт'].includes(t.action) && (t.date || '') >= since) use[t.name] = (use[t.name] || 0) + (+t.qty || 0); });
+  purchase.filter(p => ['pending', 'approved'].includes(p.status)).forEach(p => (p.lines || []).forEach(l => { pend[l.name] = (pend[l.name] || 0) + (+l.qty || 0); }));
+  return items.filter(i => !i.archived).map(i => {
+    const daily = (use[i.name] || 0) / USE_DAYS, qty = +i.qty || 0, min = +i.minQty || 0, p = pend[i.name] || 0;
+    const days = daily > 0 ? qty / daily : Infinity;
+    const target = daily * (lead + cover) + min;
+    const sug = Math.max(0, Math.ceil(target - qty - p));
+    let st = 'ok';
+    if (qty <= min || days <= lead) st = 'urgent'; else if (days <= lead + 14) st = 'soon';
+    if (st !== 'ok' && sug === 0 && p) st = 'ordered';
+    return { it: i, daily, days, sug, pend: p, st, m30: daily * 30 };
+  });
+}
+const RST = { urgent: ['Яаралтай', 'var(--red)', 'rgba(239,68,68,.12)'], soon: ['Удахгүй', 'var(--or)', 'var(--or-soft)'], ordered: ['Захиалсан', 'var(--ac-tx)', 'var(--ac-soft)'], ok: ['Хангалттай', '#16a34a', 'rgba(34,197,94,.12)'] };
+let _roAll = false;
+function rReorder() {
+  const lead = +company.leadDays || 14, cover = +company.coverDays || 30;
+  const all = reorderData();
+  const need = all.filter(r => r.st === 'urgent' || r.st === 'soon');
+  const order = { urgent: 0, soon: 1, ordered: 2, ok: 3 };
+  const list = (_roAll ? all : all.filter(r => r.st !== 'ok')).sort((a, b) => order[a.st] - order[b.st] || a.days - b.days);
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <div class="seg">
+        <button class="${!_roAll ? 'on' : ''}" onclick="_roAll=false;rReorder()">Анхаарах (${all.filter(r => r.st !== 'ok').length})</button>
+        <button class="${_roAll ? 'on' : ''}" onclick="_roAll=true;rReorder()">Бүх бараа</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500">Нийлүүлэх хугацаа <input type="number" min="0" value="${lead}" style="width:64px" onchange="company.leadDays=Math.max(0,+this.value||0);save_all();rReorder()"> хоног</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500">Нөөцлөх <input type="number" min="0" value="${cover}" style="width:64px" onchange="company.coverDays=Math.max(0,+this.value||0);save_all();rReorder()"> хоног</label>
+      <div class="sp"></div>
+      <button class="btn bp" onclick="reorderToPR()">🛒 Сонгосноор хүсэлт үүсгэх</button>
+    </div>
+    <div style="font-size:12px;color:var(--mu);margin:-6px 0 12px">Сүүлийн ${USE_DAYS} хоногийн дундаж хэрэглээгээр тооцов. <b>Санал</b> = өдрийн хэрэглээ × (${lead} + ${cover} хоног) + доод хэмжээ − үлдэгдэл − захиалсан. ${need.length ? `<b style="color:var(--red)">${need.length} бараа захиалах шаардлагатай.</b>` : ''}</div>
+    <div class="card" style="padding:0;overflow:auto">
+      ${list.length ? `<table><thead><tr><th style="width:30px"><input type="checkbox" onchange="document.querySelectorAll('.rochk').forEach(c=>c.checked=this.checked);roTotal()" style="width:auto"></th><th>Бараа</th><th>Төлөв</th><th style="text-align:right">Үлдэгдэл</th><th style="text-align:right">Сарын хэрэглээ</th><th style="min-width:150px">Дуусах</th><th style="text-align:right">Захиалсан</th><th style="width:110px">Санал</th><th style="text-align:right">Дүн</th></tr></thead><tbody>
+      ${list.map(r => { const [lb, col, bg] = RST[r.st]; const dd = isFinite(r.days) ? Math.round(r.days) : null;
+        const w = dd == null ? 100 : Math.min(100, dd / ((lead + cover) || 1) * 100);
+        return `<tr>
+          <td><input type="checkbox" class="rochk" data-id="${r.it.id}" ${r.sug > 0 && r.st !== 'ok' ? 'checked' : ''} onchange="roTotal()" style="width:auto"></td>
+          <td style="font-weight:600;cursor:pointer" onclick="showItemDetail(${r.it.id})">${esc(r.it.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(r.it.cat || '')}</div></td>
+          <td><span class="badge" style="background:${bg};color:${col}">${lb}</span></td>
+          <td style="text-align:right;white-space:nowrap">${r.it.qty} <span style="color:var(--mu)">${esc(r.it.unit)}</span><div style="font-size:11px;color:var(--mu)">доод ${r.it.minQty}</div></td>
+          <td style="text-align:right;white-space:nowrap">${r.m30 ? +r.m30.toFixed(1) : '<span style="color:var(--mu)">—</span>'}</td>
+          <td style="font-size:12px">${dd == null ? '<span style="color:var(--mu)">хэрэглээгүй</span>' : `≈ <b>${dd}</b> хоног`}<div class="pbar"><i style="width:${Math.max(3, w)}%;background:${col}"></i></div></td>
+          <td style="text-align:right">${r.pend || ''}</td>
+          <td><input type="number" class="roqty" data-id="${r.it.id}" min="0" step="any" value="${r.sug || ''}" oninput="roTotal()" style="padding:6px 9px"></td>
+          <td style="text-align:right;white-space:nowrap;font-size:12px" id="rov-${r.it.id}">${r.sug ? fmt(r.sug * r.it.price) : ''}</td>
+        </tr>`; }).join('')}
+      </tbody></table>` : '<div class="empty"><div class="ei">✅</div>Захиалах шаардлагатай бараа алга</div>'}
+    </div>
+    <div style="text-align:right;font-size:14px;margin-top:-4px">Сонгосон: <b id="ro-total">0₮</b></div>`;
+  roTotal();
+}
+function roTotal() {
+  let t = 0;
+  document.querySelectorAll('.roqty').forEach(inp => {
+    const it = items.find(i => i.id === +inp.dataset.id); const q = parseFloat(inp.value) || 0;
+    const v = document.getElementById('rov-' + inp.dataset.id); if (v && it) v.textContent = q ? fmt(q * it.price) : '';
+    const ch = document.querySelector(`.rochk[data-id="${inp.dataset.id}"]`);
+    if (ch && ch.checked && it) t += q * it.price;
+  });
+  const el = document.getElementById('ro-total'); if (el) el.textContent = fmt(t);
+}
+function reorderToPR() {
+  const rd = {}; reorderData().forEach(r => rd[r.it.id] = r);
+  const lines = [];
+  document.querySelectorAll('.rochk:checked').forEach(ch => {
+    const it = items.find(i => i.id === +ch.dataset.id);
+    const q = parseFloat(document.querySelector(`.roqty[data-id="${ch.dataset.id}"]`)?.value) || 0;
+    const r = rd[ch.dataset.id];
+    if (it && q > 0) lines.push({ name: it.name, qty: q, unit: it.unit, note: r && isFinite(r.days) ? `≈${Math.round(r.days)} хоногт дуусна` : (it.qty <= it.minQty ? 'Доод хэмжээнээс бага' : '') });
+  });
+  if (!lines.length) { toast('Бараа сонгоод тоо оруулна уу', true); return; }
+  openPurchaseForm(lines);
+}
+
+// ═══════════════════════════════════════════════════════
+// ▦ БАРКОД / QR
+// ═══════════════════════════════════════════════════════
+function qrText(it) { return it.sku ? String(it.sku) : 'AG-' + it.id; }
+function qrDataURL(text, px) {
+  const q = qrcode(0, 'M'); q.addData(String(text)); q.make();
+  const n = q.getModuleCount() + 8;
+  return q.createDataURL(Math.max(2, Math.round((px || 160) / n)), 4);
+}
+function findByCode(code) {
+  code = String(code || '').trim(); if (!code) return null;
+  const lc = code.toLowerCase(), act = items.filter(i => !i.archived);
+  const m = code.match(/^AG-(\d+)$/i);
+  if (m) { const it = act.find(i => String(i.id) === m[1]); if (it) return it; }
+  return act.find(i => (i.sku || '').toLowerCase() === lc) || act.find(i => String(i.id) === code)
+      || act.find(i => i.name.toLowerCase() === lc) || null;
+}
+function handleScan(code) {
+  code = String(code || '').trim(); if (!code) return;
+  const it = findByCode(code);
+  if (!it) { toast('▦ Олдсонгүй: ' + code, true); return; }
+  const lnSel = document.getElementById('lnitem');
+  if (lnSel) {
+    if ([...lnSel.options].some(o => +o.value === it.id)) { lnSel.value = it.id; loanAvail(); toast('🧰 ' + it.name); }
+    else toast(`${it.name} — олгох боломжгүй (багаж биш эсвэл бэлэн алга)`, true);
+    return;
+  }
+  if (view === 'count' && _countOpen) { countScan(it); return; }
+  if (document.querySelector('.mov')) closeM();
+  if (view === 'tools' && isTool(it)) { availQty(it) > 0 ? openLoan(it.id) : toast(`${it.name} — бэлэн алга`, true); return; }
+  openAdj(it.id); setAdj('sub');
+  setTimeout(() => document.getElementById('aq')?.focus(), 60);
+}
+// Гарын байрлалаар тэмдэгт гаргана — Windows монгол (кирилл) гар идэвхтэй үед ч уншигч зөв ажиллана
+function codeToChar(e) {
+  const c = e.code || '';
+  if (/^Key[A-Z]$/.test(c)) { const ch = c.slice(3); return e.shiftKey ? ch : ch.toLowerCase(); }
+  if (/^Digit\d$/.test(c)) return e.shiftKey ? ')!@#$%^&*('[+c.slice(5)] : c.slice(5);
+  if (/^Numpad\d$/.test(c)) return c.slice(6);
+  const map = { Minus: e.shiftKey ? '_' : '-', Equal: e.shiftKey ? '+' : '=', Period: '.', Comma: ',', Slash: '/', Space: ' ', NumpadSubtract: '-', NumpadDecimal: '.', NumpadDivide: '/', NumpadAdd: '+', Semicolon: e.shiftKey ? ':' : ';', Backslash: '\\', BracketLeft: '[', BracketRight: ']' };
+  return map[c] ?? null;
+}
+(function () {
+  // Баркод уншигч: маш хурдан дараалсан товчлуур + Enter. Бичих талбарт биш үед барьж авна.
+  let buf = '', last = 0;
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && t.id === 'scanbox') {
+      const ch = codeToChar(e);
+      if (ch != null && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); t.value += ch; }
+      return;
+    }
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) { buf = ''; return; }
+    const now = performance.now();
+    if (e.key === 'Enter') { if (buf.length >= 3) { e.preventDefault(); handleScan(buf); } buf = ''; return; }
+    const ch = codeToChar(e);
+    if (ch == null || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (now - last > 60) buf = '';
+    buf += ch; last = now;
+  }, true);
+})();
+
+function printLabels(list) {
+  if (!list || !list.length) { toast('Шошго хэвлэх бараа алга', true); return; }
+  const logo = company.logo ? `<img src="${company.logo}" style="max-height:18px;max-width:80px;object-fit:contain">` : '';
+  const cells = list.map(it => `<div class="lb">
+      <img class="qr" src="${qrDataURL(qrText(it), 150)}">
+      <div class="tx">${logo}<div class="nm">${esc(it.name)}</div><div class="code">${esc(qrText(it))}</div><div class="mt">${esc(it.cat || '')}${it.loc ? ' · ' + esc(it.loc) : ''}</div></div>
+    </div>`).join('');
+  const w = window.open('', '_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Шошго</title><style>'
+    + '@page{size:A4;margin:8mm}body{font-family:"Segoe UI",sans-serif;margin:0;padding:10px}'
+    + '.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}'
+    + '.lb{border:1px dashed #bbb;border-radius:6px;padding:3mm;display:flex;gap:3mm;align-items:center;break-inside:avoid;height:30mm;box-sizing:border-box}'
+    + '.qr{width:24mm;height:24mm;image-rendering:pixelated;flex-shrink:0}.tx{min-width:0}'
+    + '.nm{font-size:10.5pt;font-weight:700;line-height:1.15;max-height:2.4em;overflow:hidden}'
+    + '.code{font:600 9pt Consolas,monospace;margin-top:1mm}.mt{font-size:7.5pt;color:#666;margin-top:1mm}'
+    + '.bar{margin-bottom:10px}@media print{.bar{display:none}}</style></head><body>'
+    + '<div class="bar"><button onclick="window.print()" style="padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">Хэвлэх</button> <span style="font-size:12px;color:#666">' + list.length + ' шошго · A4 нь 3×9</span></div>'
+    + '<div class="grid">' + cells + '</div></body></html>');
+  w.document.close();
+}
+function printItemLabels() {
+  printLabels(items.filter(i => !i.archived)
+    .filter(i => catF === 'Бүгд' || i.cat === catF)
+    .filter(i => !srch || (i.name || '').toLowerCase().includes(srch.toLowerCase()) || (i.sku || '').toLowerCase().includes(srch.toLowerCase())));
+}
+
+// ═══════════════════════════════════════════════════════
 // АЖИЛТНЫ ОЛГОЛТ — хэн юу авсан
 // ═══════════════════════════════════════════════════════
 let _empF = { emp:'', d1:'', d2:'', cat:'' };
@@ -4729,7 +5245,7 @@ function showItemDetail(id) {
               const c2 = actionColor[h.action] || '#f3f4f6;color:#374151';
               const locL = h.location==='үйлдвэр'?'🏭 Үйлдвэр': h.location==='агуулах'?'🏪 Агуулах':'';
               const locC = h.location==='үйлдвэр'?'color:#b45309': h.location==='агуулах'?'color:#1d4ed8':'color:var(--mu)';
-              const isIn = ['Орлого','Шинэ бараа'].includes(h.action);
+              const isIn = ['Орлого','Шинэ бараа','Тооллого (илүү)','Багаж буцаасан'].includes(h.action);
               const isMove = h.action==='Шилжүүлэг';
               const qSign = isMove?'⇄': isIn?'+':'-';
               const qColor = isMove?'color:#b45309': isIn?'color:#16a34a':'color:#dc2626';
