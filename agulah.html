@@ -427,6 +427,13 @@ const esc  = s  => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 const now  = () => new Date().toLocaleString('mn-MN');
 const today= () => new Date().toLocaleDateString('mn-MN');
 
+// Гүйлгээний тайлбар: ± зарлагын "note" болон Ажлын зарлагын "desc" хоёуланг нь харуулна
+function logNote(h) {
+  const a = (h.note||'').trim(), b = (h.desc||'').trim();
+  if (h.lineNote) return a;
+  return a && b && a !== b ? a + ' · ' + b : (a || b);
+}
+
 function addLog(action, name, qty, unit, jobNo='', isoDate='', location='', note='') {
   const d = isoDate || new Date().toISOString().slice(0,10);
   txlog.unshift({id:gid(), action, name, qty, unit, jobNo, date: d, location, note});
@@ -1565,7 +1572,7 @@ function doUse() {
   lines.forEach(l=>{
     const it=items.find(i=>i.id===l.itemId);
     items=items.map(i=>i.id===l.itemId?Object.assign({},i,{qty:i.qty-l.qty}):i);
-    addLog('Ажлын зарлага',it.name,l.qty,it.unit,jobNo,useDate);
+    addLog('Ажлын зарлага',it.name,l.qty,it.unit,jobNo,useDate,'',desc);
     if(desc) txlog[0].desc=desc;
   });
   save_all(); toast(`${jobNo} — ${lines.length} материал бүртгэгдлээ`); closeM(); render();
@@ -1704,7 +1711,7 @@ function rHist() {
   const uniqueJobs=[...new Set(txlog.filter(t=>t.jobNo).map(t=>t.jobNo))];
   document.getElementById('content').innerHTML=`
     <div class="tbar" style="flex-wrap:wrap;gap:8px">
-      <input type="search" id="hsrch" placeholder="🔍 Бараа, ажлын дугаар..." oninput="filterHist()" style="width:200px">
+      <input type="search" id="hsrch" placeholder="🔍 Бараа, ажил, тайлбар (нэр)..." oninput="filterHist()" style="width:200px">
       <select id="hjob" onchange="filterHist()" style="width:150px">
         <option value="">Бүх ажил</option>
         ${uniqueJobs.map(j=>`<option>${esc(j)}</option>`).join('')}
@@ -1743,8 +1750,8 @@ function buildHistTable(data) {
         <td>${h.qty} ${esc(h.unit||'')}</td>
         <td style="font-size:11px;${locColor};white-space:nowrap">${locLabel}</td>
         <td style="font-size:12px;color:#7c3aed;font-weight:600">${h.jobNo?esc(h.jobNo):''}</td>
-        <td style="font-size:12px;color:#44403c;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.note||'')}">${h.note?esc(h.note):''}</td>
-        <td><button class="btn bd bic" title="Огноо засах" onclick="editLogDate(${h.id})" style="font-size:10px;padding:2px 6px">📅</button></td>
+        <td style="font-size:12px;color:#44403c;min-width:120px;max-width:280px;white-space:normal;word-break:break-word">${esc(logNote(h))}</td>
+        <td style="white-space:nowrap"><button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote(${h.id})" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate(${h.id})" style="font-size:10px;padding:2px 6px">📅</button></td>
       </tr>`;
     }).join('')}</tbody></table>`;
 }
@@ -1756,7 +1763,7 @@ function filterHist() {
   const d1 = document.getElementById('hd1')?.value||'';
   const d2 = document.getElementById('hd2')?.value||'';
   const d  = txlog.filter(h=>
-    (!s  || h.name.toLowerCase().includes(s) || String(h.jobNo||'').toLowerCase().includes(s)) &&
+    (!s  || h.name.toLowerCase().includes(s) || String(h.jobNo||'').toLowerCase().includes(s) || logNote(h).toLowerCase().includes(s)) &&
     (!j  || h.jobNo === j) &&
     (!a  || h.action === a) &&
     (!d1 || h.date >= d1) &&
@@ -3541,8 +3548,8 @@ function exportExcel(type) {
     headers = ['SKU','Нэр','Ангилал','Тоо','Нэгж','Үнэ (₮)','Нийт (₮)','Доод хэмжээ','Байршил','Тэмдэглэл'];
     rows = items.map(i => [i.sku||'', i.name, i.cat, i.qty, i.unit, i.price, i.qty*i.price, i.minQty, i.loc||'', i.note||'']);
   } else if (type === 'txlog') {
-    headers = ['Огноо','Үйлдэл','Бараа','Тоо','Нэгж','Ажлын дугаар'];
-    rows = txlog.map(t => [t.date, t.action, t.name, t.qty, t.unit||'', t.jobNo||'']);
+    headers = ['Огноо','Үйлдэл','Бараа','Тоо','Нэгж','Байршил','Ажлын дугаар','Тайлбар'];
+    rows = txlog.map(t => [t.date, t.action, t.name, t.qty, t.unit||'', t.location||'', t.jobNo||'', logNote(t)]);
   } else if (type === 'purchase') {
     headers = ['Дугаар','Огноо','Статус','Барааны тоо','Тэмдэглэл'];
     rows = purchase.map(p => [p.no, p.date, p.status, (p.lines||[]).length, p.note||'']);
@@ -4001,6 +4008,40 @@ function doSaveLogDate(id) {
   else { render(); }
 }
 
+function editLogNote(id) {
+  const h = txlog.find(t => t.id === id);
+  if (!h) return;
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:400px">
+    <h3 style="margin-bottom:14px">✏ Тайлбар засах</h3>
+    <div style="font-size:13px;color:var(--mu);margin-bottom:12px">
+      <b>${esc(h.name)}</b> — ${esc(h.action)} ${h.qty} ${esc(h.unit||'')} · ${esc(h.date||'')}
+    </div>
+    <div class="fgr" style="margin-bottom:16px">
+      <label>Тайлбар (хэн авсан, юунд зориулсан г.м)</label>
+      <textarea id="lnoteinput" style="min-height:70px">${esc(logNote(h))}</textarea>
+    </div>
+    <div class="mact">
+      <button class="btn bp" onclick="doSaveLogNote(${id})">💾 Хадгалах</button>
+      <button class="btn bd" onclick="closeM()">Болих</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.getElementById('lnoteinput').focus();
+}
+
+function doSaveLogNote(id) {
+  const val = (document.getElementById('lnoteinput')?.value || '').trim();
+  const h = txlog.find(t => t.id === id);
+  if (!h) return;
+  h.note = val;
+  if (h.desc) h.lineNote = true; // гараар зассан тул зөвхөн note-г харуулна (ажлын ерөнхий desc хэвээр)
+  save_all();
+  toast('Тайлбар хадгалагдлаа');
+  closeM();
+  if (view === 'hist') { rHist(); } else { render(); }
+}
+
 // ═══════════════════════════════════════════════════════
 // ITEM DETAIL MODAL
 // ═══════════════════════════════════════════════════════
@@ -4018,7 +4059,7 @@ function showItemDetailByName(name) {
     <td style="font-size:11px;color:var(--mu);white-space:nowrap">${esc(h.date||'')}</td>
     <td><span style="background:${h.action==='Орлого'||h.action==='Шинэ бараа'?'#dcfce7;color:#16a34a':'#fee2e2;color:#dc2626'};border-radius:4px;padding:2px 7px;font-size:11px">${esc(h.action)}</span></td>
     <td style="font-weight:700;color:${['Орлого','Шинэ бараа'].includes(h.action)?'#16a34a':'#dc2626'}">${['Орлого','Шинэ бараа'].includes(h.action)?'+':'-'}${h.qty} ${esc(h.unit||'')}</td>
-    <td style="font-size:11px;color:var(--mu)">${esc(h.jobNo||'')} ${esc(h.note||'')}</td>
+    <td style="font-size:11px;color:var(--mu)">${esc(h.jobNo||'')} ${esc(logNote(h))}</td>
   </tr>`).join('');
   const ov=document.createElement('div'); ov.className='mov';
   ov.innerHTML=`<div class="modal" style="width:560px;max-height:85vh;overflow-y:auto">
@@ -4154,8 +4195,8 @@ function showItemDetail(id) {
                 '<td style="font-weight:700;'+qColor+'">'+qSign+h.qty+' '+esc(h.unit||'')+'</td>' +
                 '<td style="font-size:11px;'+locC+';white-space:nowrap">'+locL+'</td>' +
                 '<td style="font-size:12px;color:#7c3aed">'+(h.jobNo?esc(h.jobNo):'')+'</td>' +
-                '<td style="font-size:12px;color:#44403c;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+(h.note?esc(h.note):'')+'">'+(h.note?esc(h.note):'')+'</td>' +
-                '<td><button class="btn bd bic" title="Огноо засах" onclick="editLogDate('+h.id+')" style="font-size:10px;padding:2px 6px">📅</button></td>' +
+                '<td style="font-size:12px;color:#44403c;min-width:110px;max-width:240px;white-space:normal;word-break:break-word">'+esc(logNote(h))+'</td>' +
+                '<td style="white-space:nowrap"><button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote('+h.id+')" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate('+h.id+')" style="font-size:10px;padding:2px 6px">📅</button></td>' +
               '</tr>';
             }).join('')}</tbody>
           </table>
