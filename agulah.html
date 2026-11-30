@@ -164,6 +164,8 @@ input[type=checkbox]{accent-color:var(--ac)}
 .rowi:last-child{border-bottom:0}
 .chart svg text{fill:var(--mu);font-size:10px;font-family:inherit}
 .chart .gl{stroke:var(--grid);stroke-width:1}
+.tight th,.tight td{padding:7px 9px;font-size:12px}
+.tight th{font-size:10px}
 .chart rect.bar:hover{filter:brightness(1.15)}
 @media (max-width:1180px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:720px){.dgrid{grid-template-columns:1fr}.span2{grid-column:auto}#sb{width:200px}}
@@ -263,6 +265,7 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav"    id="nav-assets"    onclick="go('assets')">🏭 Үндсэн хөрөнгө</div>
   <div class="nav-sec">Шинжилгээ</div>
   <div class="nav"    id="nav-report"    onclick="go('report')">📊 Тайлан & Дүн шинжилгээ</div>
+  <div class="nav"    id="nav-usage"     onclick="go('usage')">📉 Зарлагын шинжилгээ</div>
   <div class="nav"    id="nav-reorder"   onclick="go('reorder')">📈 Захиалгын санал</div>
   <div class="nav"    id="nav-emps"      onclick="go('emps')">👷 Ажилтны олголт</div>
   <div class="nav"    id="nav-archive"   onclick="go('archive')">🗄 Архив</div>
@@ -699,7 +702,7 @@ const titles = {
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
   act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
   suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт (хэн юу авсан)',
-  assets:'Үндсэн хөрөнгийн бүртгэл', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
+  assets:'Үндсэн хөрөнгийн бүртгэл', usage:'Зарлагын шинжилгээ', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
 function go(v) {
@@ -761,7 +764,7 @@ function render() {
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
     }
   }
-  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets};
+  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets, usage:rUsage};
   updateSbLogo();
   checkLowStockNotif();
   if(fn[view]) fn[view]();
@@ -3656,8 +3659,8 @@ const ROLES = {
 
 // Nav items allowed per role (worker sees limited nav)
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets'],
+  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage'],
+  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage'],
   worker:  ['dash','items','use','joblist','purchase','tools','count'],
 };
 
@@ -3665,7 +3668,7 @@ function applyRoleNav() {
   if (!users.length) return; // no user system set up yet
   const role = _currentUser?.role || 'worker';
   const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets'];
+  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage'];
   allNavIds.forEach(id => {
     const el = document.getElementById('nav-' + id);
     if (el) el.style.display = allowed.includes(id) ? '' : 'none';
@@ -5434,6 +5437,190 @@ function printAssetCard(id) {
 }
 
 // ═══════════════════════════════════════════════════════
+// 📉 ЗАРЛАГЫН ШИНЖИЛГЭЭ — бараа бүрээр, хугацаа ба ажлаар
+// ═══════════════════════════════════════════════════════
+const USE_ACT = ['Зарлага', 'Ажлын зарлага'];
+const NOJOB = '__nojob__';
+const MON_MN = m => (+m) + '-р сар';
+function monthKeys(n) { const out = []; const d = new Date(); d.setDate(1); for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(localISO(x).slice(0, 7)); } return out; }
+function monthEnd(ym) { const [y, m] = ym.split('-').map(Number); return localISO(new Date(y, m, 0)); }
+function prevMonth(ym, k = 1) { const [y, m] = ym.split('-').map(Number); return localISO(new Date(y, m - 1 - k, 1)).slice(0, 7); }
+// Хугацаа ба түүнтэй харьцуулах өмнөх ижил хугацаа
+function periodRange(per, pick) {
+  const t = todayISO(), ym = t.slice(0, 7), day = +t.slice(8);
+  switch (per) {
+    case '7d': return { from: addDaysISO(-6), to: t, pf: addDaysISO(-13), pt: addDaysISO(-7), label: 'Сүүлийн 7 хоног', plabel: 'өмнөх 7 хоног' };
+    case '30d': return { from: addDaysISO(-29), to: t, pf: addDaysISO(-59), pt: addDaysISO(-30), label: 'Сүүлийн 30 хоног', plabel: 'өмнөх 30 хоног' };
+    case 'month': { const pm = prevMonth(ym), pe = monthEnd(pm); const ptd = pm + '-' + String(Math.min(day, +pe.slice(8))).padStart(2, '0');
+      return { from: ym + '-01', to: t, pf: pm + '-01', pt: ptd, label: 'Энэ сар (' + MON_MN(ym.slice(5)) + ')', plabel: 'өмнөх сарын мөн үе' }; }
+    case 'pick': { const m = pick || ym, pm = prevMonth(m);
+      return { from: m + '-01', to: monthEnd(m), pf: pm + '-01', pt: monthEnd(pm), label: m.slice(0, 4) + ' оны ' + MON_MN(m.slice(5)), plabel: MON_MN(pm.slice(5)) }; }
+    case '3m': { const s = prevMonth(ym, 2); return { from: s + '-01', to: t, pf: prevMonth(ym, 5) + '-01', pt: monthEnd(prevMonth(ym, 3)), label: 'Сүүлийн 3 сар', plabel: 'өмнөх 3 сар' }; }
+    case '12m': { const s = prevMonth(ym, 11); return { from: s + '-01', to: t, pf: prevMonth(ym, 23) + '-01', pt: monthEnd(prevMonth(ym, 12)), label: 'Сүүлийн 12 сар', plabel: 'өмнөх 12 сар' }; }
+    default: return { from: '0000-00-00', to: '9999-12-31', pf: null, pt: null, label: 'Бүх хугацаа', plabel: '' };
+  }
+}
+const inRange = (d, a, b) => a != null && d >= a && d <= b;
+const jobOk = (t, job) => !job || (job === NOJOB ? !t.jobNo : t.jobNo === job);
+function pctBadge(cur, prev) {
+  if (prev == null) return '';
+  if (!prev && !cur) return '<span class="trend flat">—</span>';
+  if (!prev) return '<span class="trend up">▲ шинэ</span>';
+  const p = Math.round((cur - prev) / prev * 100);
+  // Зарлага өсөх нь анхаарах зүйл тул улбараар, буурах нь ногооноор
+  return `<span class="trend" style="color:${p > 0 ? 'var(--or)' : p < 0 ? '#16a34a' : 'var(--mu)'}">${p > 0 ? '▲' : p < 0 ? '▼' : '•'} ${Math.abs(p)}%</span>`;
+}
+function svgBars1(labels, vals, hiIdx, unit) {
+  const W = 640, H = 190, L = 40, R = 8, T = 16, B = 24, n = labels.length, max = Math.max(...vals, 1);
+  const step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
+  const ih = H - T - B, gw = (W - L - R) / n, bw = Math.min(30, gw * .6), y = v => T + ih - v / nice * ih, id = 'b1' + (++_gid);
+  let g = ''; for (let k = 0; k <= 4; k++) { const v = nice * k / 4; g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${+v.toFixed(1)}</text>`; }
+  const bars = labels.map((lb, i) => { const cx = L + gw * i + gw / 2, h = y(0) - y(vals[i]);
+    return `<rect class="bar" x="${cx - bw / 2}" y="${y(vals[i])}" width="${bw}" height="${Math.max(0, h)}" rx="5" fill="${i === hiIdx ? `url(#${id})` : 'var(--br2)'}"><title>${lb}: ${+vals[i].toFixed(2)} ${unit || ''}</title></rect>
+      ${vals[i] ? `<text x="${cx}" y="${y(vals[i]) - 4}" text-anchor="middle" style="font-weight:700;fill:var(--tx2)">${+vals[i].toFixed(1)}</text>` : ''}
+      <text x="${cx}" y="${H - 7}" text-anchor="middle">${lb}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="display:block"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>${g}${bars}</svg>`;
+}
+function miniBars(vals) {
+  const max = Math.max(...vals, 1);
+  return `<svg viewBox="0 0 ${vals.length * 8} 24" width="${vals.length * 8}" height="24" style="display:block">${vals.map((v, i) => `<rect x="${i * 8 + 1}" y="${24 - Math.max(v ? 2 : 0, v / max * 22)}" width="6" height="${Math.max(v ? 2 : 0, v / max * 22)}" rx="1.5" fill="${i === vals.length - 1 ? '#f97316' : 'var(--br2)'}"><title>${v}</title></rect>`).join('')}</svg>`;
+}
+
+// ── Барааны дэлгэрэнгүй доторх хэсэг ──
+let _iu = { per: 'month', job: '', pick: '' };
+function renderItemUsage(itemId) {
+  const box = document.getElementById('iu-box'); const it = items.find(i => i.id === itemId); if (!box || !it) return;
+  const logs = txlog.filter(t => t.name === it.name && USE_ACT.includes(t.action));
+  const jobs = [...new Set(logs.map(t => t.jobNo).filter(Boolean))].sort();
+  const hasNoJob = logs.some(t => !t.jobNo);
+  if (_iu.job && _iu.job !== NOJOB && !jobs.includes(_iu.job)) _iu.job = '';
+  const L = logs.filter(t => jobOk(t, _iu.job)), r = periodRange(_iu.per, _iu.pick);
+  const q = (a, b) => L.filter(t => inRange((t.date || '').slice(0, 10), a, b)).reduce((s, t) => s + (+t.qty || 0), 0);
+  const cur = q(r.from, r.to), prev = r.pf ? q(r.pf, r.pt) : null;
+  const mk = monthKeys(12), mv = mk.map(m => q(m + '-01', monthEnd(m)));
+  const avg = mv.slice(0, 11).reduce((s, v) => s + v, 0) / 11;
+  const inPer = L.filter(t => inRange((t.date || '').slice(0, 10), r.from, r.to));
+  const byJob = {}; inPer.forEach(t => { const k = t.jobNo || '—'; const o = byJob[k] = byJob[k] || { n: 0, q: 0, who: new Set() }; o.n++; o.q += +t.qty || 0; const w = recvOf(t); if (w) o.who.add(w.name); });
+  const jrows = Object.entries(byJob).sort((a, b) => b[1].q - a[1].q);
+  const pr = +it.price || 0, u = esc(it.unit || '');
+  const PER = [['7d', '7 хоног'], ['30d', '30 хоног'], ['month', 'Энэ сар'], ['3m', '3 сар'], ['12m', '12 сар'], ['all', 'Бүгд']];
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div style="font-size:14px;font-weight:800">📉 Зарлагын шинжилгээ</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <div class="seg">${PER.map(([k, l]) => `<button class="${_iu.per === k ? 'on' : ''}" onclick="_iu.per='${k}';renderItemUsage(${it.id})">${l}</button>`).join('')}</div>
+        <input type="month" value="${_iu.per === 'pick' ? esc(_iu.pick) : ''}" title="Сар сонгох" onchange="_iu.per=this.value?'pick':'month';_iu.pick=this.value;renderItemUsage(${it.id})" style="width:150px;padding:5px 8px">
+        <select onchange="_iu.job=this.value;renderItemUsage(${it.id})" style="width:auto;padding:5px 8px"><option value="">Бүх ажил</option>${jobs.map(j => `<option${_iu.job === j ? ' selected' : ''}>${esc(j)}</option>`).join('')}${hasNoJob ? `<option value="${NOJOB}"${_iu.job === NOJOB ? ' selected' : ''}>Ажлын дугааргүй</option>` : ''}</select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+      <div style="background:var(--or-soft);border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:var(--mu)">${esc(r.label)}</div><div style="font-size:20px;font-weight:800">${+cur.toFixed(2)} <span style="font-size:12px;font-weight:500">${u}</span></div><div style="font-size:11px;color:var(--mu)">${fmt(cur * pr)}</div></div>
+      <div style="background:var(--s2);border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:var(--mu)">${r.pf ? 'Харьцуулалт: ' + esc(r.plabel) : 'Харьцуулалт'}</div><div style="font-size:20px;font-weight:800">${prev == null ? '—' : +prev.toFixed(2)} <span style="font-size:12px;font-weight:500">${prev == null ? '' : u}</span></div><div style="font-size:12px">${pctBadge(cur, prev)}</div></div>
+      <div style="background:var(--s2);border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:var(--mu)">Сарын дундаж (өмнөх 11 сар)</div><div style="font-size:20px;font-weight:800">${+avg.toFixed(1)} <span style="font-size:12px;font-weight:500">${u}</span></div><div style="font-size:12px">Энэ сар ${pctBadge(mv[11], avg)}</div></div>
+    </div>
+    <div class="chart" style="border:1px solid var(--br);border-radius:12px;padding:10px 10px 0;margin-bottom:12px">
+      <div style="font-size:12px;color:var(--mu);margin:0 0 4px 4px">Сар бүрийн зарлага (${u})${_iu.job ? ' · ' + esc(_iu.job === NOJOB ? 'ажлын дугааргүй' : _iu.job) : ''}</div>
+      ${svgBars1(mk.map(m => m.slice(5).replace(/^0/, '') + '-р'), mv, 11, it.unit)}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px">
+      <div style="border:1px solid var(--br);border-radius:12px;overflow:auto">
+        <table class="tight" style="margin:0"><thead><tr><th>Сар</th><th style="text-align:right">Зарлага</th><th style="text-align:right">Дүн</th><th style="text-align:right">Өмнөх сараас</th></tr></thead><tbody>
+        ${mk.map((m, i) => ({ m, v: mv[i], p: i ? mv[i - 1] : null })).reverse().map(x => `<tr${x.m === mk[11] ? ' style="background:var(--or-soft)"' : ''}>
+          <td style="white-space:nowrap">${x.m.slice(0, 4)} · ${MON_MN(x.m.slice(5))}</td><td style="text-align:right;font-weight:700">${x.v ? +x.v.toFixed(2) : '<span style="color:var(--mu);font-weight:400">0</span>'}</td>
+          <td style="text-align:right;font-size:12px">${x.v ? fmt(x.v * pr) : ''}</td><td style="text-align:right">${x.p == null ? '' : pctBadge(x.v, x.p)}</td></tr>`).join('')}
+        </tbody></table>
+      </div>
+      <div style="border:1px solid var(--br);border-radius:12px;overflow:auto;align-self:start">
+        <table class="tight" style="margin:0"><thead><tr><th>Ажлын № <span style="text-transform:none;font-weight:400;letter-spacing:0">· ${esc(r.label)}</span></th><th style="text-align:right">Удаа</th><th style="text-align:right">Тоо</th><th>Хэн</th></tr></thead><tbody>
+        ${jrows.map(([j, o]) => `<tr style="cursor:${j !== '—' ? 'pointer' : 'default'}" ${j !== '—' ? `onclick="_iu.job=${esc(JSON.stringify(j))};renderItemUsage(${it.id})"` : ''}>
+          <td style="font-weight:600;color:#7c3aed">${esc(j)}</td><td style="text-align:right">${o.n}</td><td style="text-align:right;font-weight:700">${+o.q.toFixed(2)} <span style="color:var(--mu);font-weight:400">${u}</span></td>
+          <td style="font-size:12px">${[...o.who].map(esc).join(', ')}</td></tr>`).join('') || `<tr><td colspan="4" style="color:var(--mu);padding:14px">Энэ хугацаанд зарлага алга</td></tr>`}
+        </tbody></table>
+      </div>
+    </div>`;
+}
+
+// ── Тусдаа хуудас: бүх барааны зарлагыг харьцуулах ──
+let _uf = { per: 'month', pick: '', job: '', cat: '', q: '', sort: 'val', matrix: false };
+function rUsage() {
+  const r = periodRange(_uf.per, _uf.pick);
+  const allOut = txlog.filter(t => USE_ACT.includes(t.action));
+  const jobs = [...new Set(allOut.map(t => t.jobNo).filter(Boolean))].sort();
+  const L = allOut.filter(t => jobOk(t, _uf.job));
+  const mk = monthKeys(6);
+  const agg = {};
+  L.forEach(t => {
+    const d = (t.date || '').slice(0, 10); const o = agg[t.name] = agg[t.name] || { cur: 0, prev: 0, m: mk.map(() => 0), jobs: new Set() };
+    const qn = +t.qty || 0;
+    if (inRange(d, r.from, r.to)) { o.cur += qn; if (t.jobNo) o.jobs.add(t.jobNo); }
+    if (r.pf && inRange(d, r.pf, r.pt)) o.prev += qn;
+    const mi = mk.indexOf(d.slice(0, 7)); if (mi >= 0) o.m[mi] += qn;
+  });
+  const q = _uf.q.toLowerCase();
+  let rows = Object.entries(agg).map(([name, o]) => { const it = items.find(i => i.name === name); return { name, it, ...o, pr: +(it?.price) || 0, unit: it?.unit || '', cat: it?.cat || '' }; })
+    .filter(x => (x.cur || x.prev || (_uf.matrix && x.m.some(Boolean))) && (!_uf.cat || x.cat === _uf.cat) && (!q || x.name.toLowerCase().includes(q) || (x.it?.sku || '').toLowerCase().includes(q)));
+  const chg = x => x.prev ? (x.cur - x.prev) / x.prev : (x.cur ? Infinity : 0);
+  const S = { val: (a, b) => b.cur * b.pr - a.cur * a.pr, qty: (a, b) => b.cur - a.cur, up: (a, b) => chg(b) - chg(a), name: (a, b) => a.name.localeCompare(b.name, 'mn') };
+  rows.sort(S[_uf.sort] || S.val);
+  const tCur = rows.reduce((s, x) => s + x.cur * x.pr, 0), tPrev = rows.reduce((s, x) => s + x.prev * x.pr, 0);
+  const PER = [['7d', '7 хоног'], ['30d', '30 хоног'], ['month', 'Энэ сар'], ['3m', '3 сар'], ['12m', '12 сар']];
+  const th = (k, l, al) => `<th style="cursor:pointer;${al ? 'text-align:right;' : ''}${_uf.sort === k ? 'color:var(--ac-tx)' : ''}" onclick="_uf.sort='${k}';rUsage()">${l}${_uf.sort === k ? ' ▾' : ''}</th>`;
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <div class="seg">${PER.map(([k, l]) => `<button class="${_uf.per === k ? 'on' : ''}" onclick="_uf.per='${k}';rUsage()">${l}</button>`).join('')}</div>
+      <input type="month" value="${_uf.per === 'pick' ? esc(_uf.pick) : ''}" title="Сар сонгох" onchange="_uf.per=this.value?'pick':'month';_uf.pick=this.value;rUsage()" style="width:150px">
+      <select onchange="_uf.job=this.value;rUsage()"><option value="">Бүх ажил</option>${jobs.map(j => `<option${_uf.job === j ? ' selected' : ''}>${esc(j)}</option>`).join('')}<option value="${NOJOB}"${_uf.job === NOJOB ? ' selected' : ''}>Ажлын дугааргүй</option></select>
+      <select onchange="_uf.cat=this.value;rUsage()"><option value="">Бүх ангилал</option>${cats.map(c => `<option${_uf.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <input placeholder="🔍 Бараа..." value="${esc(_uf.q)}" oninput="_uf.q=this.value;clearTimeout(window._uqt);window._uqt=setTimeout(()=>{rUsage();const e=document.getElementById('uq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)" id="uq" style="width:150px">
+      <div class="sp"></div>
+      <div class="seg"><button class="${!_uf.matrix ? 'on' : ''}" onclick="_uf.matrix=false;rUsage()">Харьцуулалт</button><button class="${_uf.matrix ? 'on' : ''}" onclick="_uf.matrix=true;rUsage()">Сараар (6 сар)</button></div>
+      <button class="btn bd bsm" onclick="exportUsage()">📊 Excel</button>
+    </div>
+    <div class="dgrid" style="margin-bottom:16px">
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">${esc(r.label)}</div><div class="kpi-v">${fmtShort(tCur)}₮</div><div class="kpi-s">${rows.filter(x => x.cur).length} бараа зарлагадсан</div></div>
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">${esc(r.plabel ? 'Өмнөх: ' + r.plabel : 'Өмнөх')}</div><div class="kpi-v">${fmtShort(tPrev)}₮</div><div class="kpi-s">${pctBadge(tCur, tPrev)} өөрчлөлт</div></div>
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">Хамгийн их өссөн</div>${(() => { const u = rows.filter(x => x.prev && x.cur > x.prev).sort((a, b) => chg(b) - chg(a))[0]; return u ? `<div class="kpi-v" style="font-size:17px">${esc(u.name)}</div><div class="kpi-s">${+u.prev.toFixed(1)} → ${+u.cur.toFixed(1)} ${esc(u.unit)} ${pctBadge(u.cur, u.prev)}</div>` : '<div class="kpi-s" style="margin-top:8px">—</div>'; })()}</div>
+      <div class="card kpi" style="min-height:0"><div class="kpi-h">Шүүлтүүр</div><div class="kpi-s" style="margin-top:6px;line-height:1.6">${_uf.job ? '🔧 ' + esc(_uf.job === NOJOB ? 'Ажлын дугааргүй' : _uf.job) + '<br>' : ''}${_uf.cat ? '📁 ' + esc(_uf.cat) + '<br>' : ''}${esc(r.from === '0000-00-00' ? '' : r.from + ' — ' + r.to)}</div></div>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      ${rows.length ? (_uf.matrix ? `<table><thead><tr>${th('name', 'Бараа')}${mk.map(m => `<th style="text-align:right">${MON_MN(m.slice(5))}</th>`).join('')}<th style="text-align:right">Дундаж</th><th style="text-align:right">Сүүлийн сар vs дундаж</th></tr></thead><tbody>
+        ${rows.map(x => { const av = x.m.slice(0, 5).reduce((s, v) => s + v, 0) / 5; return `<tr style="cursor:pointer" onclick="_iuKeep=true;_iu.job=${esc(JSON.stringify(_uf.job))};_iu.per='12m';${x.it ? `showItemDetail(${x.it.id})` : ''}">
+          <td style="font-weight:600">${esc(x.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(x.unit)} · ${esc(x.cat)}</div></td>
+          ${x.m.map((v, i) => `<td style="text-align:right;${i === 5 ? 'font-weight:800;background:var(--or-soft)' : ''}">${v ? +v.toFixed(1) : '<span style="color:var(--mu)">·</span>'}</td>`).join('')}
+          <td style="text-align:right;color:var(--mu)">${+av.toFixed(1)}</td><td style="text-align:right">${pctBadge(x.m[5], av)}</td></tr>`; }).join('')}
+        </tbody></table>`
+      : `<table><thead><tr>${th('name', 'Бараа')}${th('qty', esc(r.label), 1)}${th('val', 'Дүн', 1)}<th style="text-align:right">${esc(r.plabel || 'Өмнөх')}</th>${th('up', 'Өөрчлөлт', 1)}<th>6 сар</th><th>Ажлууд</th></tr></thead><tbody>
+        ${rows.map(x => `<tr style="cursor:pointer" onclick="_iuKeep=true;_iu.job=${esc(JSON.stringify(_uf.job))};_iu.per=${esc(JSON.stringify(_uf.per))};_iu.pick=${esc(JSON.stringify(_uf.pick))};${x.it ? `showItemDetail(${x.it.id})` : ''}">
+          <td style="font-weight:600">${esc(x.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(x.cat)}</div></td>
+          <td style="text-align:right;font-weight:800;white-space:nowrap">${+x.cur.toFixed(2)} <span style="font-weight:400;color:var(--mu)">${esc(x.unit)}</span></td>
+          <td style="text-align:right;white-space:nowrap">${fmt(x.cur * x.pr)}</td>
+          <td style="text-align:right;color:var(--mu);white-space:nowrap">${r.pf ? +x.prev.toFixed(2) : '—'}</td>
+          <td style="text-align:right">${r.pf ? pctBadge(x.cur, x.prev) : ''}</td>
+          <td>${miniBars(x.m)}</td>
+          <td style="font-size:12px;color:#7c3aed;max-width:220px">${[...x.jobs].slice(0, 4).map(esc).join(', ')}${x.jobs.size > 4 ? ' +' + (x.jobs.size - 4) : ''}</td></tr>`).join('')}
+        <tr style="font-weight:800;background:var(--s2)"><td>Нийт</td><td></td><td style="text-align:right">${fmt(tCur)}</td><td style="text-align:right;color:var(--mu)">${r.pf ? fmt(tPrev) : ''}</td><td style="text-align:right">${r.pf ? pctBadge(tCur, tPrev) : ''}</td><td colspan="2"></td></tr>
+        </tbody></table>`)
+      : '<div class="empty"><div class="ei">📉</div>Энэ хугацаа, шүүлтүүрт зарлага алга</div>'}
+    </div>
+    <div style="font-size:11px;color:var(--mu);margin-top:-6px">«Зарлага» ба «Ажлын зарлага» орно (акт, шилжүүлэг ороогүй). Дүнг барааны одоогийн нэгж үнээр тооцов. Мөр дээр дарвал барааны дэлгэрэнгүй шинжилгээ нээгдэнэ.</div>`;
+}
+function exportUsage() {
+  const r = periodRange(_uf.per, _uf.pick), mk = monthKeys(12);
+  const L = txlog.filter(t => USE_ACT.includes(t.action) && jobOk(t, _uf.job));
+  const agg = {};
+  L.forEach(t => { const d = (t.date || '').slice(0, 10), o = agg[t.name] = agg[t.name] || { cur: 0, prev: 0, m: mk.map(() => 0) }, qn = +t.qty || 0;
+    if (inRange(d, r.from, r.to)) o.cur += qn; if (r.pf && inRange(d, r.pf, r.pt)) o.prev += qn; const mi = mk.indexOf(d.slice(0, 7)); if (mi >= 0) o.m[mi] += qn; });
+  const headers = ['Бараа', 'Ангилал', 'Нэгж', r.label, 'Дүн', r.plabel || 'Өмнөх', 'Өөрчлөлт %', ...mk.map(m => m)];
+  const rows = Object.entries(agg).map(([name, o]) => { const it = items.find(i => i.name === name); if (_uf.cat && it?.cat !== _uf.cat) return null;
+    return [name, it?.cat || '', it?.unit || '', o.cur, Math.round(o.cur * (+it?.price || 0)), r.pf ? o.prev : '', r.pf && o.prev ? Math.round((o.cur - o.prev) / o.prev * 100) : '', ...o.m]; }).filter(Boolean);
+  const e2 = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + [headers.map(e2).join(','), ...rows.map(x => x.map(e2).join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `zarlaga_${_uf.job ? (_uf.job === NOJOB ? 'ajilgui' : _uf.job.replace(/\W+/g, '_')) + '_' : ''}${todayISO()}.csv`; a.click();
+  toast(`📊 ${rows.length} бараа экспортлогдлоо`);
+}
+
+// ═══════════════════════════════════════════════════════
 // АЖИЛТНЫ ОЛГОЛТ — хэн юу авсан
 // ═══════════════════════════════════════════════════════
 let _empF = { emp:'', d1:'', d2:'', cat:'' };
@@ -5632,8 +5819,9 @@ function showItemDetail(id) {
   const sup = suppliers.find(s => s.id === it.supplierId);
   // Засварласан мөрийг хасаж, орлого/зарлага гүйлгээ л харуулах
   const history = txlog.filter(t => t.name === it.name && t.action !== 'Засварласан').slice(0, 30);
-  const totalIn  = history.filter(t => ['Орлого','Шинэ бараа'].includes(t.action)).reduce((s,t) => s + (t.qty||0), 0);
-  const totalOut = history.filter(t => ['Зарлага','Ажлын зарлага','Акт'].includes(t.action)).reduce((s,t) => s + (t.qty||0), 0);
+  const allH = txlog.filter(t => t.name === it.name);
+  const totalIn  = allH.filter(t => ['Орлого','Шинэ бараа'].includes(t.action)).reduce((s,t) => s + (+t.qty||0), 0);
+  const totalOut = allH.filter(t => ['Зарлага','Ажлын зарлага','Акт'].includes(t.action)).reduce((s,t) => s + (+t.qty||0), 0);
   const actionColor = {
     'Орлого':'#dcfce7;color:#16a34a',
     'Зарлага':'#fee2e2;color:#dc2626',
@@ -5718,6 +5906,8 @@ function showItemDetail(id) {
       <img src="${it.image}" style="max-width:100%;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid var(--br);background:#f8f6f1;padding:4px">
     </div>` : ''}
 
+    <div id="iu-box" style="margin-bottom:18px"></div>
+
     <!-- Transaction history -->
     <div style="font-size:13px;font-weight:700;color:#44403c;margin-bottom:8px">
       📋 Гүйлгээний түүх
@@ -5759,6 +5949,9 @@ function showItemDetail(id) {
     </div>
   </div>`;
   document.body.appendChild(ov);
+  if (!window._iuKeep) _iu.job = '';   // шинжилгээний хуудаснаас ирээгүй бол ажлын шүүлтүүрийг цэвэрлэнэ
+  window._iuKeep = false;
+  renderItemUsage(it.id);
 }
 
 // ═══════════════════════════════════════════════════════
