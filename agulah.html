@@ -251,6 +251,8 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav-sec">Үндсэн</div>
   <div class="nav on" id="nav-dash"    onclick="go('dash')">📊 Самбар</div>
   <div class="nav"    id="nav-items"   onclick="go('items')">📋 Бараанууд <span class="nbadge" id="lbadge">0</span></div>
+  <div class="nav"    id="nav-fast"    onclick="go('fast')">⭐ Өргөн хэрэглээ</div>
+  <div class="nav"    id="nav-kitchen" onclick="go('kitchen')">🍲 Галтогоо</div>
   <div class="nav-sec">Гүйлгээ</div>
   <div class="nav"    id="nav-use"     onclick="go('use')">🔧 Ажлын зарлага</div>
   <div class="nav"    id="nav-joblist" onclick="go('joblist')">📁 Ажлын файл жагсаалт</div>
@@ -265,6 +267,7 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav"    id="nav-assets"    onclick="go('assets')">🏭 Үндсэн хөрөнгө</div>
   <div class="nav-sec">Шинжилгээ</div>
   <div class="nav"    id="nav-report"    onclick="go('report')">📊 Тайлан & Дүн шинжилгээ</div>
+  <div class="nav"    id="nav-stockrep"  onclick="go('stockrep')">📑 Барааны тайлан</div>
   <div class="nav"    id="nav-usage"     onclick="go('usage')">📉 Зарлагын шинжилгээ</div>
   <div class="nav"    id="nav-reorder"   onclick="go('reorder')">📈 Захиалгын санал</div>
   <div class="nav"    id="nav-emps"      onclick="go('emps')">👷 Ажилтны олголт</div>
@@ -422,9 +425,21 @@ function _payload() {
   return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, _rev: _srvRev };
 }
 
+function saveBanner(msg) {
+  let b = document.getElementById('save-banner');
+  if (!msg) { if (b) b.style.display = 'none'; return; }
+  if (!b) {
+    b = document.createElement('div'); b.id = 'save-banner'; b.className = 'bnr bnr-warn';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:300;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);border:1px solid rgba(249,115,22,.5);max-width:92vw';
+    document.body.appendChild(b);
+  }
+  b.style.display = 'flex';
+  b.innerHTML = `<span>${msg}</span><button class="btn bp bsm" onclick="_saveRetry=0;saveToServer()">↻ Дахин хадгалах</button>`;
+}
+let _saveRetry = 0;
 async function _doSave() {
   _savePending = false;
-  if (!_loadOk) { toast('⛔ Өгөгдөл уншигдаагүй тул хадгалсангүй', true); return; }
+  if (!_loadOk) { toast('⛔ Өгөгдөл уншигдаагүй тул хадгалсангүй', true); saveBanner('⛔ Өгөгдөл уншигдаагүй тул хадгалагдахгүй байна. Програмыг хаагаад дахин нээнэ үү.'); return; }
   try {
     const r = await fetch('/api/data', {
       method: 'POST',
@@ -438,12 +453,22 @@ async function _doSave() {
       toast('⚠ Өөр хэрэглэгч өгөгдлийг өөрчилсөн байна — шинэчилж ачааллаа. Сүүлийн үйлдлээ дахин хийнэ үү.', true);
       await loadFromServer(); render(); return;
     }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ('HTTP ' + r.status)); }
     const j = await r.json().catch(() => ({}));
     if (typeof j.rev === 'number') _srvRev = j.rev;
+    if (_saveRetry) toast('✓ Хадгалагдлаа');
+    _saveRetry = 0; saveBanner(null);
   } catch(e) {
     console.error('Хадгалахад алдаа:', e.message);
-    toast('⚠ Хадгалахад алдаа гарлаа!', true);
+    // Түр зуурын алдаа (файл түгжигдсэн г.м) — 3 хүртэл удаа өөрөө дахин оролдоно
+    if (_saveRetry < 3) {
+      _saveRetry++;
+      setTimeout(() => { _savePending = true; _saveChain = _saveChain.then(_doSave); }, [1000, 3000, 8000][_saveRetry - 1]);
+      return;
+    }
+    _saveRetry = 0;
+    saveBanner('⚠ Сүүлийн өөрчлөлт хадгалагдаагүй байна (' + esc(e.message).slice(0, 120) + ').');
+    toast('⚠ Хадгалахад алдаа гарлаа — дахин хадгална уу', true);
   }
 }
 
@@ -587,7 +612,14 @@ function save_all() {
 // ═══════════════════════════════════════════════════════
 const gid  = () => Date.now() + Math.floor(Math.random()*9999);
 const fmt  = n  => Number(n).toLocaleString('mn-MN') + '₮';
-const low  = () => items.filter(i => i.qty <= i.minQty);
+// Хэсэг: цехийн бараа (main) ба галтогооны хүнсний материал (kitchen) тусдаа
+let _wh = 'main';
+const isKitchen = i => !!i && i.wh === 'kitchen';
+const KITCHEN_CATS_DEF = ['Мах, махан бүтээгдэхүүн', 'Гурил, будаа, гоймон', 'Хүнсний ногоо, жимс', 'Сүү, цагаан идээ', 'Тос, амтлагч', 'Ундаа, цай', 'Хүнсний бусад', 'Аяга таваг, ахуйн'];
+function kitchenCats() { if (!Array.isArray(company.kitchenCats)) company.kitchenCats = KITCHEN_CATS_DEF.slice(); return company.kitchenCats; }
+const curCats = () => _wh === 'kitchen' ? kitchenCats() : cats;
+const whItems = () => items.filter(i => !i.archived && (_wh === 'kitchen' ? isKitchen(i) : !isKitchen(i)));
+const low  = () => items.filter(i => !i.archived && !isKitchen(i) && i.qty <= i.minQty);
 const esc  = s  => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const now  = () => new Date().toLocaleString('mn-MN');
 const today= () => new Date().toLocaleDateString('mn-MN');
@@ -648,8 +680,8 @@ function calcLocQty(itemName) {
   logs.forEach(t => {
     const q = t.qty || 0;
     const loc = (t.location || 'агуулах').toLowerCase();
-    const isIn  = ['орлого','шинэ бараа','тооллого (илүү)'].includes((t.action||'').toLowerCase());
-    const isOut = ['зарлага','ажлын зарлага','акт','устгасан','тооллого (дутуу)'].includes((t.action||'').toLowerCase());
+    const isIn  = ['орлого','шинэ бараа','тооллого (илүү)'].includes((t.action||'').toLowerCase()) || (t.action==='Засварласан' && t.delta > 0);
+    const isOut = ['зарлага','ажлын зарлага','акт','устгасан','тооллого (дутуу)'].includes((t.action||'').toLowerCase()) || (t.action==='Засварласан' && t.delta < 0);
     const isMove = t.action === 'Шилжүүлэг';
     if (isMove) {
       // Агуулахаас үйлдвэрт шилжүүлэг
@@ -702,7 +734,7 @@ const titles = {
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
   act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
   suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт (хэн юу авсан)',
-  assets:'Үндсэн хөрөнгийн бүртгэл', usage:'Зарлагын шинжилгээ', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
+  assets:'Үндсэн хөрөнгийн бүртгэл', usage:'Зарлагын шинжилгээ', kitchen:'🍲 Галтогоо — хүнсний материал', stockrep:'Барааны тайлан (хөдөлгөөн)', fast:'Өргөн хэрэглээний бараа', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
 function go(v) {
@@ -764,7 +796,7 @@ function render() {
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
     }
   }
-  const fn = {dash:rDash, items:rItems, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets, usage:rUsage};
+  const fn = {dash:rDash, items:()=>{ if(_wh!=='main'){_wh='main';catF='Бүгд';} rItems(); }, kitchen:()=>{ if(_wh!=='kitchen'){_wh='kitchen';catF='Бүгд';} rItems(); }, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets, usage:rUsage, stockrep:rStockRep, fast:rFast};
   updateSbLogo();
   checkLowStockNotif();
   if(fn[view]) fn[view]();
@@ -798,7 +830,7 @@ async function saveServerUrl() {
 // DASHBOARD
 // ═══════════════════════════════════════════════════════
 function rDash() {
-  const act = items.filter(i => !i.archived);
+  const act = items.filter(i => !i.archived && !isKitchen(i));
   const lw = low();
   const priceOf = (() => { const m = {}; items.forEach(i => m[i.name] = Number(i.price) || 0); return n => m[n] || 0; })();
   const totV = act.reduce((s, i) => s + i.qty * i.price, 0);
@@ -1092,7 +1124,8 @@ function debounceItems(el) {
 
 function rItems() {
   const showArch = window._showArchItems || false;
-  const pool = showArch ? (archive.items||[]) : items.filter(i=>!i.archived);
+  const pool = showArch ? (archive.items||[]).filter(i=>_wh==='kitchen'?isKitchen(i):!isKitchen(i)) : whItems();
+  const kit = _wh === 'kitchen';
   const fil = pool
     .filter(i=>catF==='Бүгд'||i.cat===catF)
     .filter(i=>(i.name||'').toLowerCase().includes(srch.toLowerCase())||(i.sku||'').toLowerCase().includes(srch.toLowerCase()))
@@ -1107,7 +1140,7 @@ function rItems() {
             <div style="display:flex;align-items:center;gap:8px">
               ${it.image
                 ? `<img src="${it.image}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid var(--br);flex-shrink:0">`
-                : `<div style="width:36px;height:36px;background:#f5f5f4;border-radius:4px;border:1px solid var(--br);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px">🔩</div>`}
+                : `<div style="width:36px;height:36px;background:#f5f5f4;border-radius:4px;border:1px solid var(--br);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px">${kit?'🍲':'🔩'}</div>`}
               <div>
                 <div style="font-weight:600;color:#1c1917;text-decoration:underline dotted">${esc(it.name)}</div>
                 ${it.spec?`<div style="font-size:10px;color:#7c3aed;margin-top:1px">${esc(it.spec)}</div>`:''}
@@ -1126,6 +1159,7 @@ function rItems() {
           <td style="font-size:12px;color:var(--mu)">${esc(it.loc)}</td>
           <td style="font-size:11px;color:var(--mu)">${it.addedDate||''}</td>
           <td style="white-space:nowrap">
+            ${kit ? '' : `<button class="btn bd bic" title="${isFast(it.id) ? 'Өргөн хэрэглээнээс хасах' : 'Өргөн хэрэглээнд нэмэх'}" onclick="toggleFast(${it.id})" style="color:${isFast(it.id) ? '#f59e0b' : 'var(--mu)'}">${isFast(it.id) ? '★' : '☆'}</button>`}
             <button class="btn bd bic" title="Орлого/Зарлага" onclick="openAdj(${it.id})">±</button>
             <button class="btn bd bic" title="QR код" onclick="showQR(${it.id})" style="margin:0 3px">⊡</button>
             <button class="btn bd bic" title="Засах" onclick="openEdit(${it.id})" style="margin:0 3px">✏</button>
@@ -1139,7 +1173,7 @@ function rItems() {
     <div class="tbar">
       <input type="search" placeholder="🔍 Хайх..." value="${esc(srch)}" oninput="srch=this.value;debounceItems(this)" style="width:190px">
       <select onchange="catF=this.value;rItems()" style="width:170px">
-        ${['Бүгд',...cats].map(c=>`<option${c===catF?' selected':''}>${esc(c)}</option>`).join('')}
+        ${['Бүгд',...curCats()].map(c=>`<option${c===catF?' selected':''}>${esc(c)}</option>`).join('')}
       </select>
       <select onchange="sortF=this.value;rItems()" style="width:120px">
         <option value="name"${sortF==='name'?' selected':''}>Нэрээр</option>
@@ -1150,7 +1184,9 @@ function rItems() {
       <button class="btn bd bsm" onclick="exportExcel('items')">📊 Excel</button>
       <button class="btn bd bsm" onclick="exportByCat()" title="Одоогийн ангилалаар үлдэгдэл экспортлох">📦 Ангилалаар</button>
       <button class="btn bd bsm" onclick="printItemLabels()" title="Шүүсэн бараануудын QR шошго хэвлэх (A4, 3×9)">🏷 Шошго</button>
-      <button class="btn bd bsm" onclick="printItemsReport()">📄 PDF тайлан</button>
+      <button class="btn bd bsm" onclick="printItemsReport()" title="Шүүсэн бараануудын үлдэгдлийн жагсаалт хэвлэх">🖨 Хэвлэх</button>
+      <button class="btn bd bsm" onclick="_sr.wh=_wh;go('stockrep')" title="7 хоног, сараар эхний үлдэгдэл, орлого, зарлага, эцсийн үлдэгдэл">📑 Тайлан</button>
+      ${kit ? `<button class="btn bd bsm" onclick="openKitchenCats()">⚙ Ангилал</button>` : ''}
       <button class="btn bd bsm" onclick="toggleArchItems()" id="arch-items-btn"
         style="${'window._showArchItems?"background:#fef3c7;color:#92400e":""'}"
         >📦 Архив (${(archive.items||[]).length})</button>
@@ -1161,7 +1197,15 @@ function rItems() {
         <th>Бараа</th><th>Код/SKU</th><th>Ангилал</th><th>Тоо</th><th>Үнэ</th><th>Нийт</th><th>Байршил</th><th>Огноо</th><th>Үйлдэл</th>
       </tr></thead><tbody>${rows}</tbody></table>
     </div>
-    <div style="font-size:12px;color:var(--mu);margin-top:6px">${fil.length} бараа</div>`;
+    <div style="font-size:12px;color:var(--mu);margin-top:6px">${fil.length} ${kit ? 'хүнсний материал' : 'бараа'} · нийт ${fmt(fil.reduce((s,i)=>s+i.qty*i.price,0))}${kit && fil.some(i=>i.qty<=i.minQty) ? ` · <span style="color:var(--low)">⚠ ${fil.filter(i=>i.qty<=i.minQty).length} дутагдаж байна</span>` : ''}</div>`;
+}
+function openKitchenCats() {
+  const ov = document.createElement('div'); ov.className = 'mov';
+  const draw = () => `<div class="modal" style="width:440px"><h3>🍲 Галтогооны ангилал</h3>
+    <div style="margin-bottom:12px">${kitchenCats().map((c, i) => `<span class="tag">${esc(c)} <button onclick="if(items.some(x=>isKitchen(x)&&x.cat===kitchenCats()[${i}])){toast('Энэ ангилалд бараа байна',true)}else{kitchenCats().splice(${i},1);save_all();this.closest('.mov').innerHTML=window._kcDraw()}">×</button></span>`).join('')}</div>
+    <div style="display:flex;gap:6px"><input id="kcnew" placeholder="Шинэ ангилал" onkeydown="if(event.key==='Enter')document.getElementById('kcadd').click()"><button id="kcadd" class="btn bp bsm" onclick="const v=document.getElementById('kcnew').value.trim();if(v&&!kitchenCats().includes(v)){kitchenCats().push(v);save_all();this.closest('.mov').innerHTML=window._kcDraw()}">+ Нэмэх</button></div>
+    <div class="mact"><button class="btn bd" onclick="closeM();rItems()">Хаах</button></div></div>`;
+  window._kcDraw = draw; ov.innerHTML = draw(); document.body.appendChild(ov);
 }
 
 // ── Item form ──────────────────────────────────────────
@@ -1169,14 +1213,15 @@ function openAdd()    { editId=null; showItemForm(null); }
 function openEdit(id) { editId=id;   showItemForm(items.find(i=>i.id===id)); }
 
 function showItemForm(it) {
-  const f=it||{name:'',sku:'',cat:cats[0]||'',qty:0,unit:units[0]||'',price:0,minQty:5,loc:'',note:'',addedDate:'',spec:'',image:''};
+  const fcats = (it ? isKitchen(it) : _wh === 'kitchen') ? kitchenCats() : cats;
+  const f=it||{name:'',sku:'',cat:fcats[0]||'',qty:0,unit:units[0]||'',price:0,minQty:5,loc:'',note:'',addedDate:'',spec:'',image:''};
   const ov=document.createElement('div'); ov.className='mov'; ov.id='iform';
   ov.innerHTML=`<div class="modal" style="width:520px">
-    <h3>${it?'Барааны мэдээлэл засах':'Шинэ бараа нэмэх'}</h3>
+    <h3>${it?'Барааны мэдээлэл засах':(_wh==='kitchen'?'🍲 Шинэ хүнсний материал':'Шинэ бараа нэмэх')}</h3>
     <div class="fg">
       <div class="fgr"><label>Нэр *</label><input id="fn" value="${esc(f.name)}" placeholder="Барааны нэр"></div>
       <div class="fgr"><label>SKU / Код</label><input id="fs" value="${esc(f.sku)}" placeholder="EL-001"></div>
-      <div class="fgr"><label>Ангилал</label><select id="fc">${cats.map(c=>`<option${c===f.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Ангилал</label><select id="fc">${(fcats.includes(f.cat)||!f.cat?fcats:[f.cat,...fcats]).map(c=>`<option${c===f.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="fgr"><label>Хэмжих нэгж</label><select id="fu">${units.map(u=>`<option${u===f.unit?' selected':''}>${esc(u)}</option>`).join('')}</select></div>
       <div class="fgr"><label>Тоо хэмжээ</label><input id="fq" type="number" min="0" value="${f.qty}"></div>
       <div class="fgr"><label>Үнэ (₮)</label><input id="fp" type="number" min="0" value="${f.price}"></div>
@@ -1243,8 +1288,21 @@ function doSaveItem() {
     spec:document.getElementById('fspec')?.value.trim()||'',
     image:document.getElementById('fimg')?.value||'',
   };
-  if(editId){ it.id=editId; items=items.map(i=>i.id===editId?{...i,...it}:i); toast('"'+it.name+'" засварлагдлаа'); }
-  else { it.id=gid(); items.push(it); addLog('Шинэ бараа',it.name,it.qty,it.unit,'',it.addedDate); toast('"'+it.name+'" нэмэгдлээ'); }
+  if(editId){
+    const old = items.find(i=>i.id===editId);
+    if (old && old.name !== it.name && !items.some(i=>i.id!==editId && i.name===old.name)) {
+      // Нэр солигдвол түүх, тайлан тасрахгүйн тулд хуучин нэртэй бичлэгүүдийг дагуулна
+      txlog.forEach(t=>{ if(t.name===old.name) t.name=it.name; });
+      loans.forEach(l=>{ if(l.name===old.name) l.name=it.name; });
+    }
+    if (old && +old.qty !== +it.qty) {
+      const d = +(it.qty - old.qty).toFixed(4);
+      addLog('Засварласан', it.name, Math.abs(d), it.unit, '', todayISO(), 'агуулах', `Тоог гараар засав: ${old.qty} → ${it.qty}`);
+      txlog[0].delta = d;
+    }
+    it.id=editId; items=items.map(i=>i.id===editId?{...i,...it}:i); toast('"'+it.name+'" засварлагдлаа');
+  }
+  else { it.id=gid(); if(_wh==='kitchen') it.wh='kitchen'; items.push(it); addLog('Шинэ бараа',it.name,it.qty,it.unit,'',it.addedDate); toast('"'+it.name+'" нэмэгдлээ'); }
   save_all(); closeM(); rItems();
 }
 
@@ -1949,7 +2007,7 @@ function addULine() {
   div.innerHTML=`
     <select class="uitem" style="width:100%">
       <option value="">-- Бараа сонгох --</option>
-      ${items.map(i=>`<option value="${i.id}">${esc(i.name)} (${i.qty} ${esc(i.unit)})</option>`).join('')}
+      ${items.filter(i=>!i.archived&&!isKitchen(i)).map(i=>`<option value="${i.id}">${esc(i.name)} (${i.qty} ${esc(i.unit)})</option>`).join('')}
     </select>
     <input class="uqty" type="number" min="0.01" step="any" placeholder="Тоо" style="width:100%">
     <button class="btn br2 bic" onclick="document.getElementById('${id}').remove()">✕</button>`;
@@ -3659,16 +3717,16 @@ const ROLES = {
 
 // Nav items allowed per role (worker sees limited nav)
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage'],
-  worker:  ['dash','items','use','joblist','purchase','tools','count'],
+  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
+  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
+  worker:  ['dash','items','use','joblist','purchase','tools','count','kitchen','fast'],
 };
 
 function applyRoleNav() {
   if (!users.length) return; // no user system set up yet
   const role = _currentUser?.role || 'worker';
   const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage'];
+  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'];
   allNavIds.forEach(id => {
     const el = document.getElementById('nav-' + id);
     if (el) el.style.display = allowed.includes(id) ? '' : 'none';
@@ -3978,7 +4036,7 @@ function exportByCat() {
 // PDF / PRINT REPORTS
 // ═══════════════════════════════════════════════════════
 function printItemsReport() {
-  const fil = items.filter(i =>
+  const fil = whItems().filter(i =>
     (catF === 'Бүгд' || i.cat === catF) &&
     (!srch || i.name.toLowerCase().includes(srch.toLowerCase()) || (i.sku||'').toLowerCase().includes(srch.toLowerCase()))
   );
@@ -5621,6 +5679,290 @@ function exportUsage() {
 }
 
 // ═══════════════════════════════════════════════════════
+// 🖨 ЕРӨНХИЙ ХЭВЛЭХ ХЭРЭГСЭЛ
+// ═══════════════════════════════════════════════════════
+function printDoc(title, sub, headHtml, bodyHtml, opts) {
+  opts = opts || {};
+  const w = window.open('', '_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(title) + '</title><style>'
+    + '@page{size:A4 ' + (opts.landscape ? 'landscape' : 'portrait') + ';margin:10mm}body{font-family:"Segoe UI",sans-serif;padding:18px;font-size:11px;color:#1c1917}'
+    + 'table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#f3f2fa;padding:5px 7px;border:1px solid #ccc;font-size:10px;text-align:left}'
+    + 'td{padding:5px 7px;border:1px solid #ddd;vertical-align:top}.r{text-align:right;white-space:nowrap}.c{text-align:center}.s{font-size:9px;color:#777}.mon{background:#fff7ed}'
+    + '.tot td{font-weight:800;background:#f3f2fa}.sign{display:grid;grid-template-columns:repeat(' + (opts.signs || ['Хүлээлгэн өгсөн', 'Хүлээн авсан', 'Нярав']).length + ',1fr);gap:30px;margin-top:40px}.sb{border-top:1px solid #333;padding-top:5px;text-align:center}'
+    + '@media print{button{display:none}}</style></head><body>'
+    + '<button onclick="window.print()" style="margin-bottom:12px;padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer">🖨 Хэвлэх</button>'
+    + companyHeader()
+    + '<h2 style="margin:6px 0 2px">' + esc(title) + '</h2><div style="color:#666">' + sub + '</div>'
+    + '<table><thead>' + headHtml + '</thead><tbody>' + bodyHtml + '</tbody></table>'
+    + (opts.after || '')
+    + '<div class="sign">' + (opts.signs || ['Хүлээлгэн өгсөн', 'Хүлээн авсан', 'Нярав']).map(x => '<div class="sb">' + esc(x) + '</div>').join('') + '</div>'
+    + '<div style="margin-top:16px;font-size:9px;color:#999">Хэвлэсэн: ' + new Date().toLocaleString('mn-MN') + '</div></body></html>');
+  w.document.close();
+}
+function csvDownload(name, headers, rows) {
+  const e2 = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + [headers.map(e2).join(','), ...rows.map(r => r.map(e2).join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = name; a.click(); toast(`📊 ${rows.length} мөр экспортлогдлоо`);
+}
+
+// Барааны карт хэвлэх
+function printItemCard(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  const lq = calcLocQty(it.name), mk = monthKeys(12);
+  const use = mk.map(m => txlog.filter(t => t.name === it.name && USE_ACT.includes(t.action) && (t.date || '').startsWith(m)).reduce((s, t) => s + (+t.qty || 0), 0));
+  const hist = txlog.filter(t => t.name === it.name && t.action !== 'Засварласан').slice(0, 40);
+  const info = [['Код / SKU', it.sku], ['Ангилал', it.cat], ['Үлдэгдэл', it.qty + ' ' + it.unit + ' (🏪 ' + lq.agulah + ' · 🏭 ' + lq.uuildver + ')'], ['Доод хэмжээ', it.minQty + ' ' + it.unit], ['Нэгж үнэ', fmt(it.price)], ['Нийт үнэ цэн', fmt(it.qty * it.price)], ['Байршил', it.loc], ['Спецификац', it.spec], ['Тэмдэглэл', it.note]].filter(r => r[1] !== '' && r[1] != null);
+  const after = '<h3 style="margin:16px 0 4px">Сүүлийн 12 сарын зарлага</h3><table><tr>' + mk.map(m => '<th class="c">' + m.slice(2).replace('-', '/') + '</th>').join('') + '<th class="c">Нийт</th></tr><tr>' + use.map(v => '<td class="c">' + (v ? +v.toFixed(2) : '·') + '</td>').join('') + '<td class="c"><b>' + +use.reduce((a, b) => a + b, 0).toFixed(2) + '</b></td></tr></table>'
+    + '<h3 style="margin:16px 0 4px">Гүйлгээний түүх (сүүлийн ' + hist.length + ')</h3><table><tr><th>Огноо</th><th>Үйлдэл</th><th class="r">Тоо</th><th>Ажлын №</th><th>Хүлээн авагч</th><th>Тайлбар</th></tr>'
+    + hist.map(h => `<tr><td>${esc(h.date || '')}</td><td>${esc(h.action)}</td><td class="r">${h.qty} ${esc(h.unit || '')}</td><td>${esc(h.jobNo || '')}</td><td>${esc(recvOf(h)?.name || '')}</td><td>${esc(logNote(h))}</td></tr>`).join('') + '</table>';
+  printDoc('БАРААНЫ КАРТ — ' + it.name, esc(todayISO()) + '-ны байдлаар', '', info.map(([k, v]) => `<tr><td style="width:32%;color:#555">${k}</td><td><b>${esc(v)}</b></td></tr>`).join(''), { after, signs: ['Нярав', 'Хянасан'] });
+}
+
+// ═══════════════════════════════════════════════════════
+// 📑 БАРААНЫ ТАЙЛАН — эхний үлдэгдэл, орлого, зарлага, эцсийн үлдэгдэл
+// ═══════════════════════════════════════════════════════
+const MV_IN = ['Орлого', 'Шинэ бараа', 'Тооллого (илүү)'], MV_OUT = ['Зарлага', 'Ажлын зарлага', 'Акт', 'Тооллого (дутуу)', 'Устгасан'];
+function mvDelta(t) {
+  const q = +t.qty || 0;
+  if (MV_IN.includes(t.action)) return q;
+  if (MV_OUT.includes(t.action)) return -q;
+  if (t.action === 'Засварласан' && typeof t.delta === 'number') return t.delta;
+  return 0;
+}
+let _sr = { per: 'week', pick: '', from: '', to: '', cat: '', wh: 'main', moved: true };
+function srRange() {
+  const t = todayISO();
+  const mon = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localISO(d); })();
+  if (_sr.per === 'week') return { from: mon, to: t, label: 'Энэ долоо хоног (Даваа-аас)' };
+  if (_sr.per === 'lastweek') { const a = new Date(mon + 'T12:00:00'); a.setDate(a.getDate() - 7); const b = new Date(a); b.setDate(b.getDate() + 6); return { from: localISO(a), to: localISO(b), label: 'Өнгөрсөн долоо хоног' }; }
+  if (_sr.per === 'month') return { from: t.slice(0, 7) + '-01', to: t, label: t.slice(0, 4) + ' оны ' + MON_MN(t.slice(5, 7)) };
+  if (_sr.per === 'lastmonth') { const m = prevMonth(t.slice(0, 7)); return { from: m + '-01', to: monthEnd(m), label: m.slice(0, 4) + ' оны ' + MON_MN(m.slice(5)) }; }
+  if (_sr.per === 'pick' && _sr.pick) return { from: _sr.pick + '-01', to: monthEnd(_sr.pick), label: _sr.pick.slice(0, 4) + ' оны ' + MON_MN(_sr.pick.slice(5)) };
+  if (_sr.per === 'year') return { from: t.slice(0, 4) + '-01-01', to: t, label: t.slice(0, 4) + ' он' };
+  if (_sr.per === 'custom' && _sr.from && _sr.to) return { from: _sr.from, to: _sr.to, label: _sr.from + ' — ' + _sr.to };
+  return { from: mon, to: t, label: 'Энэ долоо хоног' };
+}
+function stockRows() {
+  const r = srRange();
+  const list = items.filter(i => !i.archived && (_sr.wh === 'kitchen' ? isKitchen(i) : !isKitchen(i)) && (!_sr.cat || i.cat === _sr.cat));
+  const byName = {}; txlog.forEach(t => { (byName[t.name] = byName[t.name] || []).push(t); });
+  return list.map(it => {
+    let after = 0, inn = 0, out = 0;
+    (byName[it.name] || []).forEach(t => {
+      const d = /^\d{4}-\d{2}-\d{2}/.test(t.date || '') ? t.date.slice(0, 10) : '0000-00-00';
+      const dl = mvDelta(t); if (!dl) return;
+      if (d > r.to) after += dl;
+      else if (d >= r.from) { if (dl > 0) inn += dl; else out -= dl; }
+    });
+    const close = +it.qty - after, open = close - inn + out;
+    return { it, open: +open.toFixed(3), inn: +inn.toFixed(3), out: +out.toFixed(3), close: +close.toFixed(3), pr: +it.price || 0 };
+  }).sort((a, b) => (a.it.cat || '').localeCompare(b.it.cat || '', 'mn') || a.it.name.localeCompare(b.it.name, 'mn'));
+}
+function rStockRep() {
+  const r = srRange(), all = stockRows(), rows = _sr.moved ? all.filter(x => x.inn || x.out) : all;
+  const sum = f => rows.reduce((s, x) => s + f(x), 0);
+  const PER = [['week', 'Энэ 7 хоног'], ['lastweek', 'Өнгөрсөн 7 хоног'], ['month', 'Энэ сар'], ['lastmonth', 'Өмнөх сар'], ['year', 'Энэ он']];
+  const kcats = _sr.wh === 'kitchen' ? kitchenCats() : cats;
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <div class="seg"><button class="${_sr.wh === 'main' ? 'on' : ''}" onclick="_sr.wh='main';_sr.cat='';rStockRep()">📋 Цехийн бараа</button><button class="${_sr.wh === 'kitchen' ? 'on' : ''}" onclick="_sr.wh='kitchen';_sr.cat='';rStockRep()">🍲 Галтогоо</button></div>
+      <div class="seg">${PER.map(([k, l]) => `<button class="${_sr.per === k ? 'on' : ''}" onclick="_sr.per='${k}';rStockRep()">${l}</button>`).join('')}</div>
+      <input type="month" value="${_sr.per === 'pick' ? esc(_sr.pick) : ''}" title="Сар сонгох" onchange="_sr.per=this.value?'pick':'month';_sr.pick=this.value;rStockRep()" style="width:150px">
+      <label style="display:flex;align-items:center;gap:5px;font-weight:500">Огноо <input type="date" value="${esc(_sr.per === 'custom' ? _sr.from : '')}" onchange="_sr.from=this.value;if(_sr.to){_sr.per='custom';rStockRep()}" style="width:140px">—<input type="date" value="${esc(_sr.per === 'custom' ? _sr.to : '')}" onchange="_sr.to=this.value;if(_sr.from){_sr.per='custom';rStockRep()}" style="width:140px"></label>
+    </div>
+    <div class="tbar">
+      <select onchange="_sr.cat=this.value;rStockRep()"><option value="">Бүх ангилал</option>${kcats.map(c => `<option${_sr.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500"><input type="checkbox" ${_sr.moved ? 'checked' : ''} onchange="_sr.moved=this.checked;rStockRep()" style="width:auto"> Зөвхөн хөдөлгөөнтэй</label>
+      <span style="font-size:13px;color:var(--mu)"><b style="color:var(--tx)">${esc(r.label)}</b> · ${esc(r.from)} — ${esc(r.to)}</span>
+      <div class="sp"></div>
+      <button class="btn bd bsm" onclick="exportStockRep()">📊 Excel</button>
+      <button class="btn bp" onclick="printStockRep()">🖨 Хэвлэх</button>
+    </div>
+    <div class="dgrid" style="margin-bottom:16px">
+      ${[['Эхний үлдэгдэл', sum(x => x.open * x.pr), 'var(--s3)'], ['Орлого', sum(x => x.inn * x.pr), 'rgba(34,197,94,.14)'], ['Зарлага', sum(x => x.out * x.pr), 'var(--or-soft)'], ['Эцсийн үлдэгдэл', sum(x => x.close * x.pr), 'var(--ac-soft)']]
+        .map(([l, v, bg], i) => `<div class="card kpi" style="min-height:0"><div class="kpi-h"><span>${l}</span><span class="kpi-ic" style="background:${bg}">${['📦', '📥', '📤', '📘'][i]}</span></div><div class="kpi-v">${fmtShort(v)}₮</div><div class="kpi-s">${fmt(Math.round(v))}</div></div>`).join('')}
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      ${rows.length ? `<table><thead><tr><th>#</th><th>Бараа</th><th>Нэгж</th><th style="text-align:right">Эхний үлдэгдэл</th><th style="text-align:right">Орлого</th><th style="text-align:right">Зарлага</th><th style="text-align:right">Эцсийн үлдэгдэл</th><th style="text-align:right">Нэгж үнэ</th><th style="text-align:right">Эцсийн дүн</th></tr></thead><tbody>
+      ${rows.map((x, n) => `<tr style="cursor:pointer" onclick="showItemDetail(${x.it.id})">
+        <td style="color:var(--mu)">${n + 1}</td>
+        <td style="font-weight:600">${esc(x.it.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(x.it.sku || '')} · ${esc(x.it.cat || '')}</div></td>
+        <td>${esc(x.it.unit)}</td>
+        <td style="text-align:right">${x.open}</td>
+        <td style="text-align:right;color:#16a34a;font-weight:600">${x.inn ? '+' + x.inn : '·'}</td>
+        <td style="text-align:right;color:var(--or);font-weight:600">${x.out ? '−' + x.out : '·'}</td>
+        <td style="text-align:right;font-weight:800${x.close <= x.it.minQty ? ';color:var(--low)' : ''}">${x.close}</td>
+        <td style="text-align:right;font-size:12px">${fmt(x.pr)}</td>
+        <td style="text-align:right;white-space:nowrap">${fmt(Math.round(x.close * x.pr))}</td></tr>`).join('')}
+      <tr style="font-weight:800;background:var(--s2)"><td colspan="3">Нийт (${rows.length}) — дүнгээр</td><td style="text-align:right">${fmt(Math.round(sum(x => x.open * x.pr)))}</td><td style="text-align:right;color:#16a34a">${fmt(Math.round(sum(x => x.inn * x.pr)))}</td><td style="text-align:right;color:var(--or)">${fmt(Math.round(sum(x => x.out * x.pr)))}</td><td style="text-align:right">${fmt(Math.round(sum(x => x.close * x.pr)))}</td><td colspan="2"></td></tr>
+      </tbody></table>` : '<div class="empty"><div class="ei">📑</div>Энэ хугацаанд хөдөлгөөн алга</div>'}
+    </div>
+    <div style="font-size:11px;color:var(--mu);margin-top:-6px">Орлого: орлого, шинэ бараа, тооллогын илүүдэл. Зарлага: зарлага, ажлын зарлага, акт, тооллогын дутагдал. Агуулах ↔ үйлдвэр шилжүүлэг нийт үлдэгдэлд нөлөөлөхгүй. Дүнг одоогийн нэгж үнээр тооцов.</div>`;
+}
+function printStockRep() {
+  const r = srRange(), all = stockRows(), rows = _sr.moved ? all.filter(x => x.inn || x.out) : all;
+  const sum = f => rows.reduce((s, x) => s + f(x), 0);
+  printDoc((_sr.wh === 'kitchen' ? 'ГАЛТОГООНЫ ХҮНСНИЙ МАТЕРИАЛЫН' : 'БАРАА МАТЕРИАЛЫН') + ' ХӨДӨЛГӨӨНИЙ ТАЙЛАН',
+    esc(r.label) + ' · ' + esc(r.from) + ' — ' + esc(r.to) + (_sr.cat ? ' · ' + esc(_sr.cat) : '') + ' · ' + rows.length + ' бараа',
+    '<tr><th>#</th><th>Бараа</th><th>Нэгж</th><th class="r">Эхний үлд.</th><th class="r">Орлого</th><th class="r">Зарлага</th><th class="r">Эцсийн үлд.</th><th class="r">Нэгж үнэ</th><th class="r">Эцсийн дүн</th></tr>',
+    rows.map((x, n) => `<tr><td>${n + 1}</td><td>${esc(x.it.name)}<div class="s">${esc(x.it.sku || '')} · ${esc(x.it.cat || '')}</div></td><td>${esc(x.it.unit)}</td><td class="r">${x.open}</td><td class="r">${x.inn || ''}</td><td class="r">${x.out || ''}</td><td class="r"><b>${x.close}</b></td><td class="r">${fmt(x.pr)}</td><td class="r">${fmt(Math.round(x.close * x.pr))}</td></tr>`).join('')
+    + `<tr class="tot"><td colspan="3">НИЙТ ДҮН</td><td class="r">${fmt(Math.round(sum(x => x.open * x.pr)))}</td><td class="r">${fmt(Math.round(sum(x => x.inn * x.pr)))}</td><td class="r">${fmt(Math.round(sum(x => x.out * x.pr)))}</td><td class="r">${fmt(Math.round(sum(x => x.close * x.pr)))}</td><td colspan="2"></td></tr>`,
+    { landscape: true, signs: ['Нярав', 'Нягтлан бодогч', 'Хянасан'] });
+}
+function exportStockRep() {
+  const r = srRange(), all = stockRows(), rows = _sr.moved ? all.filter(x => x.inn || x.out) : all;
+  csvDownload(`baraany_tailan_${r.from}_${r.to}.csv`, ['Бараа', 'SKU', 'Ангилал', 'Нэгж', 'Эхний үлдэгдэл', 'Орлого', 'Зарлага', 'Эцсийн үлдэгдэл', 'Нэгж үнэ', 'Эхний дүн', 'Орлогын дүн', 'Зарлагын дүн', 'Эцсийн дүн'],
+    rows.map(x => [x.it.name, x.it.sku || '', x.it.cat || '', x.it.unit, x.open, x.inn, x.out, x.close, x.pr, Math.round(x.open * x.pr), Math.round(x.inn * x.pr), Math.round(x.out * x.pr), Math.round(x.close * x.pr)]));
+}
+
+// ═══════════════════════════════════════════════════════
+// ⭐ ӨРГӨН ХЭРЭГЛЭЭНИЙ БАРАА — Даваа гарагийн илгээлт
+// ═══════════════════════════════════════════════════════
+function fastIds() { if (!Array.isArray(company.fastIds)) company.fastIds = []; return company.fastIds; }
+const isFast = id => fastIds().includes(id);
+function toggleFast(id, silent) {
+  const a = fastIds(), i = a.indexOf(id);
+  if (i >= 0) a.splice(i, 1); else a.push(id);
+  save_all();
+  if (!silent) toast(i >= 0 ? '☆ Өргөн хэрэглээнээс хасагдлаа' : '★ Өргөн хэрэглээнд нэмэгдлээ');
+  if (view === 'fast') rFast(); else if (view === 'items') rItems();
+}
+const WD = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
+function mondayOf(iso) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localISO(d); }
+function isoAdd(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return localISO(d); }
+function fastUse() { // нэр → {огноо → тоо}
+  const m = {}; txlog.forEach(t => { if (!USE_ACT.includes(t.action)) return; const d = (t.date || '').slice(0, 10); (m[t.name] = m[t.name] || {})[d] = ((m[t.name] || {})[d] || 0) + (+t.qty || 0); });
+  return m;
+}
+const sumDays = (map, from, to) => { let s = 0; if (!map) return 0; for (const d in map) if (d >= from && d <= to) s += map[d]; return s; };
+
+let _ft = { tab: 'send', days: 14, months: 6 };
+function rFast() {
+  const list = fastIds().map(id => items.find(i => i.id === id)).filter(i => i && !i.archived);
+  const U = fastUse(), t = todayISO(), mon = mondayOf(t);
+  const weeks = +company.fastWeeks || 4, buf = company.fastBuffer ?? 20, subF = !!company.fastSubFactory;
+  const lwFrom = isoAdd(mon, -7), lwTo = isoAdd(mon, -1), avgFrom = isoAdd(mon, -7 * weeks);
+  // Санал болгох: сүүлийн 30 хоногт их хэрэглэсэн, жагсаалтад ороогүй
+  const sugg = Object.entries(U).map(([n, m]) => [n, sumDays(m, addDaysISO(-29), t)]).filter(([n, q]) => q > 0).sort((a, b) => b[1] - a[1])
+    .map(([n, q]) => ({ it: items.find(i => i.name === n && !i.archived && !isKitchen(i)), q })).filter(x => x.it && !isFast(x.it.id)).slice(0, 8);
+  const nextMon = isoAdd(mon, 7);
+  const tabs = [['send', '📦 Даваа гарагийн илгээлт'], ['day', '📅 Өдрөөр'], ['month', '🗓 Сараар']];
+  let body = '';
+  if (!list.length) body = `<div class="card"><div class="empty"><div class="ei">⭐</div>Өргөн хэрэглээний бараа сонгогдоогүй байна.<br>«+ Бараа сонгох» эсвэл барааны жагсаалтын ☆ товчоор нэмнэ үү.</div></div>`;
+  else if (_ft.tab === 'send') {
+    const rows = list.map(it => { const lq = calcLocQty(it.name), lw = sumDays(U[it.name], lwFrom, lwTo), avg = sumDays(U[it.name], avgFrom, lwTo) / weeks;
+      const need = Math.max(0, Math.ceil(avg * (1 + buf / 100) - (subF ? Math.max(0, lq.uuildver) : 0)));
+      return { it, lq, lw, avg, need, send: Math.min(need, Math.max(0, it.qty)) }; });
+    const sentHist = {}; txlog.filter(x => x.action === 'Шилжүүлэг' && /Даваа гарагийн илгээлт/.test(x.note || '')).forEach(x => { (sentHist[x.date] = sentHist[x.date] || []).push(x); });
+    const hd = Object.keys(sentHist).sort().reverse().slice(0, 6);
+    body = `
+    <div class="tbar" style="font-size:13px">
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500">Дундаж <input type="number" min="1" max="26" value="${weeks}" style="width:60px" onchange="company.fastWeeks=Math.max(1,+this.value||4);save_all();rFast()"> долоо хоногоор</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500">Нөөц + <input type="number" min="0" max="200" value="${buf}" style="width:64px" onchange="company.fastBuffer=Math.max(0,+this.value||0);save_all();rFast()"> %</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:500" title="Үйлдвэрт зарлагыг байршилтай нь бүртгэдэг бол чагтална"><input type="checkbox" ${subF ? 'checked' : ''} onchange="company.fastSubFactory=this.checked;save_all();rFast()" style="width:auto"> Үйлдвэрт байгааг хасах</label>
+      <div class="sp"></div>
+      <button class="btn bd bsm" onclick="printFastSend()">🖨 Илгээлтийн хуудас</button>
+      <button class="btn bp" onclick="recordFastSend()">✓ Илгээлт бүртгэх</button>
+    </div>
+    <div style="font-size:12px;color:var(--mu);margin:-6px 0 12px">Илгээх санал = сүүлийн ${weeks} долоо хоногийн дундаж зарлага × (1 + ${buf}%)${subF ? ' − үйлдвэрт байгаа үлдэгдэл' : ''}, агуулахын үлдэгдлээс хэтрэхгүй. Дараагийн Даваа: <b>${nextMon}</b>${new Date().getDay() === 1 ? ' · <b style="color:var(--or)">Өнөөдөр Даваа гараг!</b>' : ''}</div>
+    <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th style="width:30px"><input type="checkbox" checked onchange="document.querySelectorAll('.fschk').forEach(c=>c.checked=this.checked)" style="width:auto"></th><th>Бараа</th><th style="text-align:right">Өнгөрсөн 7 хоног<div style="font-weight:400;text-transform:none">${lwFrom.slice(5)} — ${lwTo.slice(5)}</div></th><th style="text-align:right">7 хоногийн дундаж</th><th>4 долоо хоног</th><th style="text-align:right">🏪 Агуулахад</th><th style="text-align:right">🏭 Үйлдвэрт</th><th style="width:110px">Илгээх</th><th></th></tr></thead><tbody>
+      ${rows.map(x => { const wk = [3, 2, 1, 0].map(k => sumDays(U[x.it.name], isoAdd(mon, -7 * (k + 1)), isoAdd(mon, -7 * k - 1)));
+        return `<tr>
+        <td><input type="checkbox" class="fschk" data-id="${x.it.id}" ${x.send > 0 ? 'checked' : ''} style="width:auto"></td>
+        <td style="font-weight:600;cursor:pointer" onclick="showItemDetail(${x.it.id})">${esc(x.it.name)}<div style="font-size:11px;color:var(--mu);font-weight:400">${esc(x.it.unit)} · ${esc(x.it.cat || '')}</div></td>
+        <td style="text-align:right;font-weight:700">${+x.lw.toFixed(2)}</td>
+        <td style="text-align:right">${+x.avg.toFixed(1)}</td>
+        <td>${miniBars(wk)}</td>
+        <td style="text-align:right;${x.it.qty < x.need ? 'color:var(--red);font-weight:700' : ''}">${x.it.qty}${x.it.qty < x.need ? ' ⚠' : ''}</td>
+        <td style="text-align:right;color:var(--mu)">${x.lq.uuildver}</td>
+        <td><input type="number" class="fsqty" data-id="${x.it.id}" min="0" step="any" value="${x.send || ''}" style="padding:6px 9px"></td>
+        <td><button class="btn bd bic" title="Жагсаалтаас хасах" onclick="toggleFast(${x.it.id})">✕</button></td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${hd.length ? `<div class="card"><div class="sec-title">🗂 Сүүлийн илгээлтүүд</div>${hd.map(d => `<div class="rowi" style="font-size:13px"><b>${esc(d)}</b> (${WD[new Date(d + 'T12:00:00').getDay()]}) — ${sentHist[d].map(x => esc(x.name) + ' <b>' + x.qty + '</b> ' + esc(x.unit || '')).join(', ')}</div>`).join('')}</div>` : ''}`;
+  } else if (_ft.tab === 'day') {
+    const n = _ft.days, days = Array.from({ length: n }, (_, i) => addDaysISO(i - n + 1));
+    body = `<div class="tbar"><div class="seg">${[7, 14, 30].map(k => `<button class="${n === k ? 'on' : ''}" onclick="_ft.days=${k};rFast()">${k} хоног</button>`).join('')}</div><div class="sp"></div>
+      <button class="btn bd bsm" onclick="exportFastGrid('day')">📊 Excel</button><button class="btn bd bsm" onclick="printFastGrid('day')">🖨 Хэвлэх</button></div>
+      <div class="card" style="padding:0;overflow:auto"><table class="tight"><thead><tr><th>Бараа</th>${days.map(d => { const wd = new Date(d + 'T12:00:00').getDay(); return `<th style="text-align:center;${wd === 1 ? 'background:var(--or-soft)' : ''}">${d.slice(8)}<div style="font-weight:400">${WD[wd]}</div></th>`; }).join('')}<th style="text-align:right">Нийт</th></tr></thead><tbody>
+      ${list.map(it => { const v = days.map(d => (U[it.name] || {})[d] || 0); return `<tr><td style="font-weight:600;white-space:nowrap">${esc(it.name)} <span style="color:var(--mu);font-weight:400">${esc(it.unit)}</span></td>${v.map((q, i) => `<td style="text-align:center;${new Date(days[i] + 'T12:00:00').getDay() === 1 ? 'background:var(--or-soft);' : ''}${q ? 'font-weight:700' : 'color:var(--mu)'}">${q ? +q.toFixed(2) : '·'}</td>`).join('')}<td style="text-align:right;font-weight:800">${+v.reduce((a, b) => a + b, 0).toFixed(2)}</td></tr>`; }).join('')}
+      </tbody></table></div><div style="font-size:11px;color:var(--mu);margin-top:-6px">Улбар багана — Даваа гараг.</div>`;
+  } else {
+    const mk = monthKeys(_ft.months);
+    body = `<div class="tbar"><div class="seg">${[6, 12].map(k => `<button class="${_ft.months === k ? 'on' : ''}" onclick="_ft.months=${k};rFast()">${k} сар</button>`).join('')}</div><div class="sp"></div>
+      <button class="btn bd bsm" onclick="exportFastGrid('month')">📊 Excel</button><button class="btn bd bsm" onclick="printFastGrid('month')">🖨 Хэвлэх</button></div>
+      <div class="card" style="padding:0;overflow:auto"><table class="tight"><thead><tr><th>Бараа</th>${mk.map(m => `<th style="text-align:right">${m.slice(2).replace('-', '/')}</th>`).join('')}<th style="text-align:right">Дундаж</th><th style="text-align:right">Энэ сар vs дундаж</th></tr></thead><tbody>
+      ${list.map(it => { const v = mk.map(m => sumDays(U[it.name], m + '-01', monthEnd(m))); const av = v.slice(0, -1).reduce((a, b) => a + b, 0) / Math.max(1, v.length - 1);
+        return `<tr><td style="font-weight:600;white-space:nowrap">${esc(it.name)} <span style="color:var(--mu);font-weight:400">${esc(it.unit)}</span></td>${v.map((q, i) => `<td style="text-align:right;${i === v.length - 1 ? 'background:var(--or-soft);font-weight:800' : ''}">${q ? +q.toFixed(1) : '<span style="color:var(--mu)">·</span>'}</td>`).join('')}<td style="text-align:right;color:var(--mu)">${+av.toFixed(1)}</td><td style="text-align:right">${pctBadge(v[v.length - 1], av)}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+  }
+  document.getElementById('content').innerHTML = `
+    <div class="tbar">
+      <div class="seg">${tabs.map(([k, l]) => `<button class="${_ft.tab === k ? 'on' : ''}" onclick="_ft.tab='${k}';rFast()">${l}</button>`).join('')}</div>
+      <span style="font-size:13px;color:var(--mu)">★ ${list.length} бараа</span>
+      <div class="sp"></div>
+      <button class="btn bd" onclick="openFastPicker()">+ Бараа сонгох</button>
+    </div>
+    ${sugg.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 14px;font-size:12px"><span style="color:var(--mu)">Санал (30 хоногт их хэрэглэсэн):</span>${sugg.map(x => `<button class="tag" style="cursor:pointer" onclick="toggleFast(${x.it.id})">＋ ${esc(x.it.name)} <b>${+x.q.toFixed(1)}</b></button>`).join('')}</div>` : ''}
+    ${body}`;
+}
+function fastSendLines() {
+  const out = [];
+  document.querySelectorAll('.fschk:checked').forEach(ch => { const it = items.find(i => i.id === +ch.dataset.id); const q = parseFloat(document.querySelector(`.fsqty[data-id="${ch.dataset.id}"]`)?.value) || 0; if (it && q > 0) out.push({ it, q }); });
+  return out;
+}
+function recordFastSend() {
+  const L = fastSendLines(); if (!L.length) { toast('Илгээх тоо оруулна уу', true); return; }
+  const over = L.filter(x => x.q > Math.max(0, calcLocQty(x.it.name).agulah));
+  if (!confirm(`${L.length} барааг агуулахаас үйлдвэр рүү шилжүүлж бүртгэх үү?\n\n${L.map(x => `• ${x.it.name}: ${x.q} ${x.it.unit}`).join('\n')}${over.length ? `\n\n⚠ ${over.map(x => x.it.name).join(', ')} — агуулахад бүртгэгдсэн тооноос их байна.` : ''}`)) return;
+  L.forEach(x => addLog('Шилжүүлэг', x.it.name, x.q, x.it.unit, '', todayISO(), 'үйлдвэр', 'Даваа гарагийн илгээлт'));
+  save_all(); toast(`✓ ${L.length} бараа илгээгдсэнээр бүртгэгдлээ`); rFast();
+}
+function printFastSend() {
+  const L = fastSendLines(); if (!L.length) { toast('Илгээх тоо оруулна уу', true); return; }
+  printDoc('ДАВАА ГАРАГИЙН ИЛГЭЭЛТ — АГУУЛАХ → ҮЙЛДВЭР', 'Огноо: ' + esc(todayISO()) + ' · ' + L.length + ' бараа',
+    '<tr><th>#</th><th>Бараа</th><th>Код</th><th class="r">Тоо</th><th>Нэгж</th><th class="r">Үнийн дүн</th><th style="width:22%">Хүлээн авсан / тэмдэглэл</th></tr>',
+    L.map((x, n) => `<tr><td>${n + 1}</td><td><b>${esc(x.it.name)}</b></td><td>${esc(x.it.sku || '')}</td><td class="r"><b>${x.q}</b></td><td>${esc(x.it.unit)}</td><td class="r">${fmt(x.q * x.it.price)}</td><td></td></tr>`).join('')
+    + `<tr class="tot"><td colspan="5">НИЙТ</td><td class="r">${fmt(L.reduce((s, x) => s + x.q * x.it.price, 0))}</td><td></td></tr>`,
+    { signs: ['Хүлээлгэн өгсөн (нярав)', 'Хүргэсэн', 'Хүлээн авсан (үйлдвэр)'] });
+}
+function fastGridData(mode) {
+  const list = fastIds().map(id => items.find(i => i.id === id)).filter(i => i && !i.archived), U = fastUse();
+  if (mode === 'day') { const days = Array.from({ length: _ft.days }, (_, i) => addDaysISO(i - _ft.days + 1));
+    return { cols: days.map(d => d.slice(5) + ' ' + WD[new Date(d + 'T12:00:00').getDay()]), rows: list.map(it => ({ it, v: days.map(d => (U[it.name] || {})[d] || 0) })), title: 'Сүүлийн ' + _ft.days + ' хоног' }; }
+  const mk = monthKeys(_ft.months);
+  return { cols: mk, rows: list.map(it => ({ it, v: mk.map(m => sumDays(U[it.name], m + '-01', monthEnd(m))) })), title: 'Сүүлийн ' + _ft.months + ' сар' };
+}
+function printFastGrid(mode) {
+  const g = fastGridData(mode);
+  printDoc('ӨРГӨН ХЭРЭГЛЭЭНИЙ БАРААНЫ ЗАРЛАГА — ' + (mode === 'day' ? 'ӨДРӨӨР' : 'САРААР'), esc(g.title) + ' · ' + esc(todayISO()),
+    '<tr><th>Бараа</th><th>Нэгж</th>' + g.cols.map(c => `<th class="c${mode === 'day' && / Да$/.test(c) ? ' mon' : ''}">${esc(c)}</th>`).join('') + '<th class="r">Нийт</th></tr>',
+    g.rows.map(x => `<tr><td><b>${esc(x.it.name)}</b></td><td>${esc(x.it.unit)}</td>${x.v.map((q, i) => `<td class="c${mode === 'day' && / Да$/.test(g.cols[i]) ? ' mon' : ''}">${q ? +q.toFixed(2) : ''}</td>`).join('')}<td class="r"><b>${+x.v.reduce((a, b) => a + b, 0).toFixed(2)}</b></td></tr>`).join(''),
+    { landscape: true, signs: ['Нярав', 'Хянасан'] });
+}
+function exportFastGrid(mode) {
+  const g = fastGridData(mode);
+  csvDownload(`urgen_khereglee_${mode === 'day' ? 'udruur' : 'saraar'}_${todayISO()}.csv`, ['Бараа', 'Нэгж', ...g.cols, 'Нийт'], g.rows.map(x => [x.it.name, x.it.unit, ...x.v.map(v => +v.toFixed(3)), +x.v.reduce((a, b) => a + b, 0).toFixed(3)]));
+}
+function openFastPicker() {
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:560px"><h3>⭐ Өргөн хэрэглээний бараа сонгох</h3>
+    <input id="fpq" placeholder="🔍 Нэр, код..." oninput="fpDraw()" style="margin-bottom:10px">
+    <div id="fplist" style="max-height:52vh;overflow:auto;border:1px solid var(--br);border-radius:12px"></div>
+    <div class="mact"><button class="btn bp" onclick="closeM();rFast()">Болсон</button></div></div>`;
+  document.body.appendChild(ov); fpDraw(); document.getElementById('fpq').focus();
+}
+function fpDraw() {
+  const q = (document.getElementById('fpq')?.value || '').toLowerCase(), U = fastUse(), t = todayISO();
+  const list = items.filter(i => !i.archived && !isKitchen(i) && (!q || i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q)))
+    .map(i => ({ i, u: sumDays(U[i.name], addDaysISO(-29), t) })).sort((a, b) => (isFast(b.i.id) - isFast(a.i.id)) || b.u - a.u || a.i.name.localeCompare(b.i.name, 'mn'));
+  document.getElementById('fplist').innerHTML = list.map(({ i, u }) => `<label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--br);cursor:pointer;font-weight:400">
+    <input type="checkbox" ${isFast(i.id) ? 'checked' : ''} onchange="toggleFast(${i.id},true)" style="width:auto">
+    <span style="flex:1"><b>${esc(i.name)}</b> <span style="font-size:11px;color:var(--mu)">${esc(i.cat || '')}</span></span>
+    <span style="font-size:12px;color:var(--mu);white-space:nowrap">30 хоногт ${+u.toFixed(1)} ${esc(i.unit)}</span></label>`).join('') || '<div class="empty">Бараа олдсонгүй</div>';
+}
+
+// ═══════════════════════════════════════════════════════
 // АЖИЛТНЫ ОЛГОЛТ — хэн юу авсан
 // ═══════════════════════════════════════════════════════
 let _empF = { emp:'', d1:'', d2:'', cat:'' };
@@ -5944,6 +6286,8 @@ function showItemDetail(id) {
 
     <div class="mact" style="margin-top:16px">
       <button class="btn bp" onclick="closeM();openEdit(${it.id})">✏ Засах</button>
+      <button class="btn bd" onclick="printItemCard(${it.id})">🖨 Хэвлэх</button>
+      ${isKitchen(it) ? '' : `<button class="btn bd" onclick="toggleFast(${it.id});closeM();showItemDetail(${it.id})" style="color:${isFast(it.id) ? '#f59e0b' : 'inherit'}">${isFast(it.id) ? '★ Өргөн хэрэглээ' : '☆ Өргөн хэрэглээнд'}</button>`}
       <button class="btn bg" onclick="closeM();openAdj(${it.id})">± Орлого/Зарлага</button>
       <button class="btn bd" onclick="closeM()">Хаах</button>
     </div>

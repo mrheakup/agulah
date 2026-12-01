@@ -221,7 +221,11 @@ if (gotLock) {
     migrateLegacy(store);
     store.dailyBackup();
 
-    server = http.createServer(createHandler({ store, webRoot: __dirname, auth: null }));
+    // Алдааг C:\Agulah\error.log-д бичнэ (хадгалалтын асуудлыг оношлоход)
+    const onError = (e, where) => {
+      try { fs.appendFileSync(path.join(store.root, 'error.log'), `${new Date().toISOString()} v${app.getVersion()} ${where} ${e.code || ''} ${e.stack || e}\n`); } catch (x) {}
+    };
+    server = http.createServer(createHandler({ store, webRoot: __dirname, auth: null, onError }));
     const start = p => server.listen(p, '127.0.0.1');
     server.on('listening', () => {
       port = server.address().port;

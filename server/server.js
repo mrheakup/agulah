@@ -61,7 +61,8 @@ const store = createStore(ROOT);
 store.dailyBackup();
 setInterval(() => store.dailyBackup(), 3600 * 1000);
 
-const handler = createHandler({ store, webRoot: path.join(__dirname, '..'), auth: { users: loadUsers, secret } });
+const onError = (e, where) => { console.error(new Date().toISOString(), where, e.stack || e); try { fs.appendFileSync(path.join(ROOT, 'error.log'), `${new Date().toISOString()} ${where} ${e.stack || e}\n`); } catch (x) {} };
+const handler = createHandler({ store, webRoot: path.join(__dirname, '..'), auth: { users: loadUsers, secret }, onError });
 const PORT = Number(process.env.PORT) || 3000;
 http.createServer(handler).listen(PORT, () => {
   console.log(`✅ Агуулах онлайн сервер: http://localhost:${PORT}`);
