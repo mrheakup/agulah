@@ -256,6 +256,7 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav-sec">Гүйлгээ</div>
   <div class="nav"    id="nav-use"     onclick="go('use')">🔧 Ажлын зарлага</div>
   <div class="nav"    id="nav-joblist" onclick="go('joblist')">📁 Ажлын файл жагсаалт</div>
+  <div class="nav"    id="nav-emps"    onclick="go('emps')">👷 Ажилтны олголт (ХХХ)</div>
   <div class="nav"    id="nav-tools"   onclick="go('tools')">🧰 Багаж олгох / буцаах <span class="nbadge" id="tbadge">0</span></div>
   <div class="nav"    id="nav-count"   onclick="go('count')">🔢 Тооллого</div>
   <div class="nav"    id="nav-hist"    onclick="go('hist')">🕐 Гүйлгээний түүх</div>
@@ -270,7 +271,7 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav"    id="nav-stockrep"  onclick="go('stockrep')">📑 Барааны тайлан</div>
   <div class="nav"    id="nav-usage"     onclick="go('usage')">📉 Зарлагын шинжилгээ</div>
   <div class="nav"    id="nav-reorder"   onclick="go('reorder')">📈 Захиалгын санал</div>
-  <div class="nav"    id="nav-emps"      onclick="go('emps')">👷 Ажилтны олголт</div>
+
   <div class="nav"    id="nav-archive"   onclick="go('archive')">🗄 Архив</div>
   <div class="nav"    id="nav-suppliers" onclick="go('suppliers')">🏭 Нийлүүлэгчид</div>
   <div class="nav-sec">Тохиргоо</div>
@@ -358,6 +359,7 @@ const K = {
   loans:    'ag_loans_v3',
   counts:   'ag_counts_v3',
   assets:   'ag_assets_v3',
+  issues:   'ag_issues_v3',
   users:    'ag_users_v3',
   suppliers:'ag_suppliers_v3',
   budgets:  'ag_budgets_v3',
@@ -391,6 +393,7 @@ async function loadFromServer() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     _srvRev = typeof d._rev === 'number' ? d._rev : null;
+    window._srvSavedAt = d._savedAt || '';
     try { const m = await fetch('/api/me', { cache: 'no-store' }); if (m.ok) _srvMe = await m.json(); } catch (e) {}
     if (d.items    && d.items.length)    items    = d.items;
     if (d.txlog    && d.txlog.length)    txlog    = d.txlog;
@@ -400,6 +403,7 @@ async function loadFromServer() {
     if (Array.isArray(d.loans))  loans  = d.loans;
     if (Array.isArray(d.counts)) counts = d.counts;
     if (Array.isArray(d.assets)) assets = d.assets;
+    if (Array.isArray(d.issues)) issues = d.issues;
     if (d.cats     && d.cats.length)     cats     = d.cats;
     if (d.units    && d.units.length)    units    = d.units;
     if (d.company)   company   = d.company;
@@ -408,6 +412,7 @@ async function loadFromServer() {
     if (d.users)     users     = d.users;
     if (d.archive)   archive   = d.archive;
     _loadOk = true;
+    setTimeout(checkPendingAndImages, 1200);
     console.log('Серверээс өгөгдөл уншлаа ✓ rev', _srvRev);
   } catch(e) {
     // Уншиж чадаагүй үед хадгалахыг хаана — эс тэгвээс бодит өгөгдлийг demo-гоор дарж бичнэ
@@ -421,8 +426,36 @@ async function loadFromServer() {
 
 let _saveTimer = null, _savePending = false, _saveChain = Promise.resolve();
 
+// Програм нээгдэхэд: өмнө хадгалж чадаагүй өөрчлөлт байвал сэргээх; том зургуудыг багасгах
+async function checkPendingAndImages() {
+  try {
+    const raw = await window.electronAPI?.pendingRead?.();
+    if (raw) {
+      const p = JSON.parse(raw);
+      const srvAt = window._srvSavedAt || '';
+      if (p && p.data && (!srvAt || p.savedAt > srvAt)) {
+        window._pendingExists = true;
+        const when = new Date(p.savedAt).toLocaleString('mn-MN');
+        if (confirm(`Өмнө нь хадгалагдаж чадаагүй өөрчлөлт олдлоо (${when}).\n\nТэр өөрчлөлтийг сэргээх үү?\n(«Cancel» дарвал одоогийн өгөгдлөөр үргэлжилнэ, нөөц хуулбар устна.)`)) {
+          applyFullData(p.data); _srvRev = null;
+          await shrinkAllImages(); save_all(); render(); toast('↩ Хадгалагдаагүй өөрчлөлт сэргээгдлээ');
+          return;
+        }
+        window._pendingExists = false; window.electronAPI.pendingClear();
+      } else { window.electronAPI.pendingClear(); }
+    }
+  } catch (e) { console.warn('pending:', e); }
+  shrinkAllImages();
+}
+function applyFullData(d) {
+  if (d.items) items = d.items; if (d.txlog) txlog = d.txlog; if (d.purchase) purchase = d.purchase; if (d.acts) acts = d.acts;
+  if (d.damages) damages = d.damages; if (d.cats) cats = d.cats; if (d.units) units = d.units; if (d.company) company = d.company;
+  if (d.suppliers) suppliers = d.suppliers; if (d.budgets) budgets = d.budgets; if (d.users) users = d.users; if (d.archive) archive = d.archive;
+  if (Array.isArray(d.loans)) loans = d.loans; if (Array.isArray(d.counts)) counts = d.counts; if (Array.isArray(d.assets)) assets = d.assets; if (Array.isArray(d.issues)) issues = d.issues;
+}
+
 function _payload() {
-  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, _rev: _srvRev };
+  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, issues, _rev: _srvRev };
 }
 
 function saveBanner(msg) {
@@ -456,8 +489,9 @@ async function _doSave() {
     if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ('HTTP ' + r.status)); }
     const j = await r.json().catch(() => ({}));
     if (typeof j.rev === 'number') _srvRev = j.rev;
-    if (_saveRetry) toast('✓ Хадгалагдлаа');
+    if (_saveRetry || document.getElementById('save-banner')?.style.display === 'flex') toast('✓ Хадгалагдлаа');
     _saveRetry = 0; saveBanner(null);
+    if (window._pendingExists) { window._pendingExists = false; window.electronAPI?.pendingClear?.(); }
   } catch(e) {
     console.error('Хадгалахад алдаа:', e.message);
     // Түр зуурын алдаа (файл түгжигдсэн г.м) — 3 хүртэл удаа өөрөө дахин оролдоно
@@ -467,8 +501,14 @@ async function _doSave() {
       return;
     }
     _saveRetry = 0;
-    saveBanner('⚠ Сүүлийн өөрчлөлт хадгалагдаагүй байна (' + esc(e.message).slice(0, 120) + ').');
+    let why = e.message;
+    if (/failed to fetch|networkerror|load failed/i.test(why)) why = 'холболт тасарсан — өгөгдөл хэт том байж магадгүй (зураг)';
+    // Өгөгдлийг алдахгүйн тулд AppData-д нөөцөлнө — дараа нээхэд сэргээхийг санал болгоно
+    let kept = false;
+    try { if (window.electronAPI?.pendingSave) kept = !!(await window.electronAPI.pendingSave(JSON.stringify({ savedAt: new Date().toISOString(), data: _payload() }))); } catch (x) {}
+    saveBanner('⚠ Сүүлийн өөрчлөлт хадгалагдаагүй байна (' + esc(why).slice(0, 140) + ').' + (kept ? ' Нөөц хуулбар үүссэн — програмыг дахин нээхэд сэргээнэ.' : ''));
     toast('⚠ Хадгалахад алдаа гарлаа — дахин хадгална уу', true);
+    if (/хэт том/.test(why)) shrinkAllImages().then(n => { if (n) { _saveRetry = 0; saveToServer(); } });
   }
 }
 
@@ -553,6 +593,7 @@ let damages   = ls_get(K.damages,   []);
 let loans     = ls_get(K.loans,     []);   // багаж олголт
 let counts    = ls_get(K.counts,    []);   // тооллого
 let assets    = ls_get(K.assets,    []);   // үндсэн хөрөнгө
+let issues    = ls_get(K.issues,    []);   // ажилтны олголтын баримт
 let suppliers = ls_get(K.suppliers, []);
 let budgets   = ls_get(K.budgets,   []);
 let archive   = ls_get(K.archive,   {items:[],purchase:[],acts:[],damages:[]});
@@ -598,6 +639,7 @@ function save_all() {
     ls_set(K.loans,    loans);
     ls_set(K.counts,   counts);
     ls_set(K.assets,   assets);
+    ls_set(K.issues,   issues);
     ls_set(K.suppliers, suppliers);
     ls_set(K.budgets,   budgets);
     ls_set(K.archive,   archive);
@@ -655,7 +697,8 @@ function rememberEmp(name) {
   return name;
 }
 function empDatalist() { return `<datalist id="emp-dl">${empList().map(e=>`<option value="${esc(e)}">`).join('')}</datalist>`; }
-const OUT_ACTIONS = ['Зарлага','Ажлын зарлага'];
+const ISSUE_ACT = 'Ажилтны олголт';
+const OUT_ACTIONS = ['Зарлага','Ажлын зарлага', ISSUE_ACT];
 // Хүлээн авагч: шинэ бүртгэлд recv талбар; хуучинд тайлбараас ажилтны нэрийг танина
 function recvOf(h) {
   if (h.recv) return { name: h.recv, guessed: false };
@@ -681,7 +724,7 @@ function calcLocQty(itemName) {
     const q = t.qty || 0;
     const loc = (t.location || 'агуулах').toLowerCase();
     const isIn  = ['орлого','шинэ бараа','тооллого (илүү)'].includes((t.action||'').toLowerCase()) || (t.action==='Засварласан' && t.delta > 0);
-    const isOut = ['зарлага','ажлын зарлага','акт','устгасан','тооллого (дутуу)'].includes((t.action||'').toLowerCase()) || (t.action==='Засварласан' && t.delta < 0);
+    const isOut = ['зарлага','ажлын зарлага','акт','устгасан','тооллого (дутуу)','ажилтны олголт'].includes((t.action||'').toLowerCase()) || (t.action==='Засварласан' && t.delta < 0);
     const isMove = t.action === 'Шилжүүлэг';
     if (isMove) {
       // Агуулахаас үйлдвэрт шилжүүлэг
@@ -719,7 +762,8 @@ function badge(action) {
     'Шинэ бараа':'#dbeafe;color:#1d4ed8','Засварласан':'#fef9c3;color:#a16207',
     'Акт':'#f3e8ff;color:#7c3aed',
     'Багаж олгосон':'#fff7ed;color:#b45309','Багаж буцаасан':'#f0fdfa;color:#0f766e',
-    'Тооллого (илүү)':'#dbeafe;color:#1d4ed8','Тооллого (дутуу)':'#fee2e2;color:#dc2626'
+    'Тооллого (илүү)':'#dbeafe;color:#1d4ed8','Тооллого (дутуу)':'#fee2e2;color:#dc2626',
+    'Ажилтны олголт':'#f0fdfa;color:#0f766e'
   };
   const c=m[action]||'#f3f4f6;color:#374151';
   return `<span class="badge" style="background:${c}">${esc(action)}</span>`;
@@ -733,7 +777,7 @@ const titles = {
   joblist:'Ажлын файл жагсаалт',
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
   act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
-  suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт (хэн юу авсан)',
+  suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт — ХХХ, хэрэгсэл хүлээлгэн өгөх',
   assets:'Үндсэн хөрөнгийн бүртгэл', usage:'Зарлагын шинжилгээ', kitchen:'🍲 Галтогоо — хүнсний материал', stockrep:'Барааны тайлан (хөдөлгөөн)', fast:'Өргөн хэрэглээний бараа', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
@@ -813,6 +857,27 @@ function render() {
   }
 }
 
+async function showDiag() {
+  const d = window.electronAPI?.diag ? await window.electronAPI.diag() : {};
+  const sizeOf = o => { try { return JSON.stringify(o).length; } catch (e) { return 0; } };
+  const img = items.reduce((s, i) => s + (i.image ? i.image.length : 0), 0) + acts.reduce((s, a) => s + (a.images || []).reduce((t, x) => t + x.length, 0), 0) + damages.reduce((s, a) => s + (a.images || []).reduce((t, x) => t + x.length, 0), 0) + (company.logo || '').length;
+  const mb = n => (n / 1048576).toFixed(2) + ' MB';
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:640px"><h3>🩺 Оношлогоо</h3>
+    <div style="font-size:13px;line-height:1.9">
+      <div>Хувилбар: <b>${esc(d.version || '')}</b></div>
+      <div>Өгөгдлийн файл: <code>${esc(d.dataFile || '')}</code> — <b>${mb(d.dataSize || 0)}</b></div>
+      <div>Санах ойн өгөгдөл: <b>${mb(sizeOf(_payload()))}</b> (үүнээс зураг ${mb(img)}) · ${items.length} бараа · ${txlog.length} гүйлгээ</div>
+      <div>Сүүлд хадгалсан: <b>${esc(window._srvSavedAt ? new Date(window._srvSavedAt).toLocaleString('mn-MN') : '—')}</b> · хувилбар #${_srvRev ?? '—'}</div>
+      <div>Хадгалагдаагүй нөөц: <b>${d.pending ? '⚠ байна' : 'байхгүй'}</b></div>
+    </div>
+    <div style="display:flex;gap:6px;margin:10px 0"><button class="btn bd bsm" onclick="shrinkAllImages().then(n=>{toast(n?n+' зураг багасгалаа':'Багасгах зураг алга');closeM();showDiag()})">🗜 Зургийг багасгах</button><button class="btn bd bsm" onclick="_saveRetry=0;saveToServer();toast('Хадгалж байна...')">💾 Одоо хадгалах</button></div>
+    <div style="font-size:12px;font-weight:700;margin-top:6px">Сүүлийн алдаанууд (error.log)</div>
+    <pre style="white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;background:var(--s2);border-radius:10px;padding:10px;font-size:11px">${esc(d.errorLog || 'Алдаа бүртгэгдээгүй ✓')}</pre>
+    <div class="mact"><button class="btn bd" onclick="closeM()">Хаах</button></div></div>`;
+  document.body.appendChild(ov);
+}
+
 async function changeDataDir() {
   if (!window.electronAPI?.changeDataDir) return;
   await window.__flushSave?.();
@@ -835,7 +900,7 @@ function rDash() {
   const priceOf = (() => { const m = {}; items.forEach(i => m[i.name] = Number(i.price) || 0); return n => m[n] || 0; })();
   const totV = act.reduce((s, i) => s + i.qty * i.price, 0);
   const pendPR = purchase.filter(p => p.status === 'pending').length;
-  const IN = ['Орлого', 'Шинэ бараа'], OUT = ['Зарлага', 'Ажлын зарлага', 'Акт'];
+  const IN = ['Орлого', 'Шинэ бараа'], OUT = ['Зарлага', 'Ажлын зарлага', 'Акт', 'Ажилтны олголт'];
   const iso = d => d.toISOString().slice(0, 10);
   const dayAgo = n => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - n); return d; };
   const t30 = iso(dayAgo(29)), t60 = iso(dayAgo(59));
@@ -1258,15 +1323,50 @@ function showItemForm(it) {
 }
 
 
+// ── Зураг шахах: утасны 4–8 MB зургийг ~100 KB болгоно (өгөгдөл хэт томорч хадгалагдахгүй болохоос сэргийлнэ) ──
+function shrinkImg(dataUrl, maxPx = 900, q = 0.78) {
+  return new Promise(res => {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length < 160000) return res(dataUrl);
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const k = Math.min(1, maxPx / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', q);
+        res(out.length < dataUrl.length ? out : dataUrl);
+      } catch (e) { res(dataUrl); }
+    };
+    im.onerror = () => res(dataUrl);
+    im.src = dataUrl;
+  });
+}
+const readImg = file => new Promise(res => { const r = new FileReader(); r.onload = e => shrinkImg(e.target.result).then(res); r.onerror = () => res(null); r.readAsDataURL(file); });
+// Хуучин том зургуудыг нэг удаа багасгана
+let _imgFixing = false;
+async function shrinkAllImages() {
+  if (_imgFixing) return 0; _imgFixing = true;
+  let n = 0, before = 0, after = 0;
+  const fix = async (obj, key) => { const v = obj && obj[key]; if (typeof v === 'string' && v.length >= 160000) { before += v.length; const o = await shrinkImg(v); after += o.length; if (o !== v) { obj[key] = o; n++; } } };
+  try {
+    for (const it of items) await fix(it, 'image');
+    for (const it of (archive.items || [])) await fix(it, 'image');
+    for (const a of acts) if (Array.isArray(a.images)) for (let i = 0; i < a.images.length; i++) await fix(a.images, i);
+    for (const d of damages) if (Array.isArray(d.images)) for (let i = 0; i < d.images.length; i++) await fix(d.images, i);
+    await fix(company, 'logo');
+  } finally { _imgFixing = false; }
+  if (n) { save_all(); toast(`🗜 ${n} зургийг багасгалаа (${(before / 1048576).toFixed(1)} MB → ${(after / 1048576).toFixed(1)} MB)`); }
+  return n;
+}
+
 function previewItemImage(input) {
   const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    document.getElementById('fimg').value = e.target.result;
+  readImg(file).then(url => {
+    if (!url) return;
+    document.getElementById('fimg').value = url;
     const prev = document.getElementById('fimg-preview');
-    if (prev) { prev.src = e.target.result; prev.style.display = 'block'; }
-  };
-  reader.readAsDataURL(file);
+    if (prev) { prev.src = url; prev.style.display = 'block'; }
+  });
 }
 function clearItemImage() {
   document.getElementById('fimg').value = '';
@@ -2191,7 +2291,7 @@ function rHist() {
       </select>
       <select id="hact" onchange="filterHist()" style="width:150px">
         <option value="">Бүх үйлдэл</option>
-        ${['Орлого','Зарлага','Ажлын зарлага','Шинэ бараа','Шилжүүлэг','Засварласан','Устгасан','Акт'].map(a=>`<option>${a}</option>`).join('')}
+        ${['Орлого','Зарлага','Ажлын зарлага','Ажилтны олголт','Шинэ бараа','Шилжүүлэг','Засварласан','Устгасан','Акт','Багаж олгосон','Багаж буцаасан','Тооллого (илүү)','Тооллого (дутуу)'].map(a=>`<option>${a}</option>`).join('')}
       </select>
       <input type="date" id="hd1" onchange="filterHist()" title="Эхлэх огноо" style="width:140px">
       <input type="date" id="hd2" onchange="filterHist()" title="Дуусах огноо" style="width:140px">
@@ -2780,13 +2880,11 @@ function addActImages(actId, input) {
   if(!act.images) act.images=[];
   let loaded=0;
   files.forEach(file=>{
-    const reader=new FileReader();
-    reader.onload=e=>{
-      act.images.push(e.target.result);
+    readImg(file).then(url=>{
+      if(url) act.images.push(url);
       loaded++;
       if(loaded===files.length){ save_all(); toast(`${files.length} зураг нэмэгдлээ`); rAct(); }
-    };
-    reader.readAsDataURL(file);
+    });
   });
 }
 
@@ -2878,6 +2976,7 @@ function rCats() {
         <button class="btn bg bsm" onclick="window.electronAPI.openDataFolder()">📂 Өгөгдлийн хавтас</button>
         <button class="btn bd bsm" onclick="window.electronAPI.openBackupFolder()">🗂 Нөөцийн хавтас</button>
         <button class="btn bd bsm" onclick="changeDataDir()">↪ Хадгалах хавтас солих</button>
+        <button class="btn bd bsm" onclick="showDiag()">🩺 Оношлогоо</button>
       </div>
       <div style="border-top:1px solid #bbf7d0;margin-top:14px;padding-top:12px">
         <div style="font-weight:700;color:#15803d;font-size:13px">🌐 Онлайн сервер</div>
@@ -3113,7 +3212,7 @@ function doExport() {
   const data = {
     version: 3,
     exported: new Date().toISOString(),
-    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets
+    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets, issues
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url  = URL.createObjectURL(blob);
@@ -3156,6 +3255,7 @@ function doMergeImport(input) {
       if (d.loans)    loans    = mergeById(loans, d.loans);
       if (d.counts)   counts   = mergeById(counts, d.counts);
       if (d.assets)   assets   = mergeById(assets, d.assets);
+      if (d.issues)   issues   = mergeById(issues, d.issues);
       // Suppliers — нэмэх
       if (d.suppliers) suppliers = mergeById(suppliers, d.suppliers);
       // Budgets — нэмэх
@@ -3215,6 +3315,8 @@ function doImport(input) {
       if(d.loans)     loans     = d.loans;
       if(d.counts)    counts    = d.counts;
       if(d.assets)    assets    = d.assets;
+      if(d.issues)    issues    = d.issues;
+      setTimeout(shrinkAllImages, 800);
       if(d.suppliers) suppliers = d.suppliers;
       if(d.budgets)   budgets   = d.budgets;
       if(d.archive)   archive   = d.archive;
@@ -3261,8 +3363,10 @@ function uploadLogo(input) {
   const file=input.files[0]; if(!file) return;
   const reader=new FileReader();
   reader.onload=e=>{
-    company.logo=e.target.result;
-    save_all(); updateSbLogo(); toast('Лого хадгалагдлаа'); rCats();
+    shrinkImg(e.target.result, 500, 0.9).then(url=>{
+      company.logo=url;
+      save_all(); updateSbLogo(); toast('Лого хадгалагдлаа'); rCats();
+    });
   };
   reader.readAsDataURL(file);
 }
@@ -3594,12 +3698,10 @@ function addDmgImg(dmId, input) {
   if (!dm.images) dm.images = [];
   let loaded = 0;
   files.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      dm.images.push(e.target.result); loaded++;
+    readImg(file).then(url => {
+      if (url) dm.images.push(url); loaded++;
       if (loaded === files.length) { save_all(); toast(files.length + ' зураг нэмэгдлээ'); rDamage(); }
-    };
-    reader.readAsDataURL(file);
+    });
   });
 }
 
@@ -3719,7 +3821,7 @@ const ROLES = {
 const ROLE_NAV = {
   admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
   manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
-  worker:  ['dash','items','use','joblist','purchase','tools','count','kitchen','fast'],
+  worker:  ['dash','items','use','joblist','purchase','tools','count','kitchen','fast','emps'],
 };
 
 function applyRoleNav() {
@@ -4851,7 +4953,7 @@ function reorderData() {
   const lead = +company.leadDays || 14, cover = +company.coverDays || 30;
   const since = addDaysISO(-USE_DAYS);
   const use = {}, pend = {};
-  txlog.forEach(t => { if (['Зарлага', 'Ажлын зарлага', 'Акт'].includes(t.action) && (t.date || '') >= since) use[t.name] = (use[t.name] || 0) + (+t.qty || 0); });
+  txlog.forEach(t => { if (['Зарлага', 'Ажлын зарлага', 'Акт', 'Ажилтны олголт'].includes(t.action) && (t.date || '') >= since) use[t.name] = (use[t.name] || 0) + (+t.qty || 0); });
   purchase.filter(p => ['pending', 'approved'].includes(p.status)).forEach(p => (p.lines || []).forEach(l => { pend[l.name] = (pend[l.name] || 0) + (+l.qty || 0); }));
   return items.filter(i => !i.archived).map(i => {
     const daily = (use[i.name] || 0) / USE_DAYS, qty = +i.qty || 0, min = +i.minQty || 0, p = pend[i.name] || 0;
@@ -5722,7 +5824,7 @@ function printItemCard(id) {
 // ═══════════════════════════════════════════════════════
 // 📑 БАРААНЫ ТАЙЛАН — эхний үлдэгдэл, орлого, зарлага, эцсийн үлдэгдэл
 // ═══════════════════════════════════════════════════════
-const MV_IN = ['Орлого', 'Шинэ бараа', 'Тооллого (илүү)'], MV_OUT = ['Зарлага', 'Ажлын зарлага', 'Акт', 'Тооллого (дутуу)', 'Устгасан'];
+const MV_IN = ['Орлого', 'Шинэ бараа', 'Тооллого (илүү)'], MV_OUT = ['Зарлага', 'Ажлын зарлага', 'Акт', 'Тооллого (дутуу)', 'Устгасан', 'Ажилтны олголт'];
 function mvDelta(t) {
   const q = +t.qty || 0;
   if (MV_IN.includes(t.action)) return q;
@@ -5963,6 +6065,243 @@ function fpDraw() {
 }
 
 // ═══════════════════════════════════════════════════════
+// 👷 АЖИЛТНЫ ОЛГОЛТ — ХХХ болон бусад хэрэгслийг ажилтанд хүлээлгэн өгөх (барааны зарлагаас тусдаа)
+// ═══════════════════════════════════════════════════════
+const PPE_CAT = 'Хувийн хамгаалах хэрэгсэл (ХХХ)';
+function ppeCats() {
+  if (!Array.isArray(company.ppeCats)) company.ppeCats = cats.filter(c => /хамгаал|ХАБ|ХХХ|ажлын хувцас/i.test(c));
+  return company.ppeCats;
+}
+function empPos(name) { return (company.empPos || {})[name] || ''; }
+function setEmpPos(name, pos) { if (!name) return; company.empPos = company.empPos || {}; if (pos) company.empPos[name] = pos; }
+function nextIssueNo() {
+  const y = new Date().getFullYear(), pre = 'ОЛГ-' + y + '-';
+  const n = issues.filter(x => String(x.no || '').startsWith(pre)).reduce((m, x) => Math.max(m, parseInt(String(x.no).slice(pre.length)) || 0), 0) + 1;
+  return pre + String(n).padStart(3, '0');
+}
+const issueTotal = x => (x.lines || []).reduce((s, l) => s + (+l.qty || 0) * (+l.price || 0), 0);
+
+let _empTab = 'issue', _isF = { q: '', emp: '', month: '' };
+function rEmps() {
+  const tabs = [['issue', '📝 Олголт'], ['emp', '👷 Ажилтнаар'], ['report', '📊 Тайлан ба тохиргоо']];
+  document.getElementById('content').innerHTML = `
+    <div class="tbar"><div class="seg">${tabs.map(([k, l]) => `<button class="${_empTab === k ? 'on' : ''}" onclick="_empTab='${k}';rEmps()">${l}</button>`).join('')}</div>
+      <div class="sp"></div><button class="btn bp" onclick="openIssue()">+ Шинэ олголт</button></div>
+    <div id="emp-body"></div>`;
+  if (_empTab === 'issue') rIssueList();
+  else if (_empTab === 'emp') rIssueByEmp();
+  else rEmpsReport();
+}
+
+function rIssueList() {
+  const q = _isF.q.toLowerCase();
+  const list = issues.filter(x => (!_isF.emp || x.emp === _isF.emp) && (!_isF.month || (x.date || '').startsWith(_isF.month))
+    && (!q || [x.no, x.emp, x.pos, x.note, ...(x.lines || []).map(l => l.name)].some(v => String(v || '').toLowerCase().includes(q))))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.no).localeCompare(String(a.no)));
+  const live = list.filter(x => !x.cancelled);
+  const emps = [...new Set(issues.map(x => x.emp))].sort((a, b) => a.localeCompare(b, 'mn'));
+  document.getElementById('emp-body').innerHTML = `
+    <div class="tbar">
+      <input placeholder="🔍 Дугаар, ажилтан, хэрэгсэл..." value="${esc(_isF.q)}" oninput="_isF.q=this.value;clearTimeout(window._iqt);window._iqt=setTimeout(()=>{rIssueList();const e=document.getElementById('isq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)" id="isq" style="width:230px">
+      <select onchange="_isF.emp=this.value;rIssueList()"><option value="">Бүх ажилтан</option>${emps.map(e => `<option${_isF.emp === e ? ' selected' : ''}>${esc(e)}</option>`).join('')}</select>
+      <input type="month" value="${esc(_isF.month)}" onchange="_isF.month=this.value;rIssueList()" style="width:150px" title="Сараар шүүх">
+      <div class="sp"></div>
+      <span style="font-size:13px;color:var(--mu)">${live.length} олголт · ${live.reduce((s, x) => s + (x.lines || []).length, 0)} хэрэгсэл · ${fmt(live.reduce((s, x) => s + issueTotal(x), 0))}</span>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      ${list.length ? `<table><thead><tr><th>Дугаар</th><th>Огноо</th><th>Ажилтан</th><th>Хэрэгсэл</th><th style="text-align:right">Дүн</th><th></th></tr></thead><tbody>
+      ${list.map(x => `<tr style="${x.cancelled ? 'opacity:.5;' : ''}cursor:pointer" onclick="showIssue(${x.id})">
+        <td style="font-weight:700;white-space:nowrap">${esc(x.no)}${x.cancelled ? ' <span class="badge" style="background:#fee2e2;color:#dc2626">цуцалсан</span>' : ''}</td>
+        <td style="font-size:12px;white-space:nowrap">${esc(x.date)}</td>
+        <td style="white-space:nowrap"><b style="color:#0f766e">👷 ${esc(x.emp)}</b>${x.pos ? `<div style="font-size:11px;color:var(--mu)">${esc(x.pos)}</div>` : ''}</td>
+        <td style="font-size:12px">${(x.lines || []).map(l => `<span style="display:inline-block;background:var(--s3);border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0">${esc(l.name)}${l.size ? ' (' + esc(l.size) + ')' : ''} <b>${l.qty}</b> ${esc(l.unit || '')}</span>`).join('')}</td>
+        <td style="text-align:right;white-space:nowrap">${fmt(issueTotal(x))}</td>
+        <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="btn bd bsm" onclick="printIssue(${x.id})">🖨 Хүлээлгэн өгөх хуудас</button></td>
+      </tr>`).join('')}</tbody></table>`
+      : `<div class="empty"><div class="ei">👷</div>Олголт бүртгэгдээгүй байна.<br>«+ Шинэ олголт» дарж ажилтанд ХХХ, хэрэгсэл олгоно уу.</div>`}
+    </div>`;
+}
+
+function rIssueByEmp() {
+  const by = {};
+  issues.filter(x => !x.cancelled).forEach(x => { const o = by[x.emp] = by[x.emp] || { n: 0, val: 0, last: '', it: {} };
+    o.n++; o.val += issueTotal(x); if ((x.date || '') > o.last) o.last = x.date;
+    (x.lines || []).forEach(l => { const k = l.name + (l.size ? ' (' + l.size + ')' : ''); o.it[k] = o.it[k] || { q: 0, u: l.unit, last: '' }; o.it[k].q += +l.qty || 0; if ((x.date || '') > o.it[k].last) o.it[k].last = x.date; }); });
+  const rows = Object.entries(by).sort((a, b) => a[0].localeCompare(b[0], 'mn'));
+  document.getElementById('emp-body').innerHTML = rows.length ? `<div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Ажилтан</th><th style="text-align:center">Олголт</th><th>Авсан хэрэгсэл (нийт · сүүлд авсан)</th><th style="text-align:right">Дүн</th><th></th></tr></thead><tbody>
+    ${rows.map(([e, o]) => `<tr>
+      <td style="white-space:nowrap"><b style="color:#0f766e">👷 ${esc(e)}</b><div style="font-size:11px;color:var(--mu)">${esc(empPos(e))}${o.last ? ' · сүүлд ' + esc(o.last) : ''}</div></td>
+      <td style="text-align:center">${o.n}</td>
+      <td style="font-size:12px">${Object.entries(o.it).map(([k, v]) => `<span style="display:inline-block;background:var(--s3);border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0" title="Сүүлд: ${esc(v.last)}">${esc(k)} <b>${+v.q.toFixed(2)}</b> ${esc(v.u || '')} <span style="color:var(--mu)">· ${esc((v.last || '').slice(5))}</span></span>`).join('')}</td>
+      <td style="text-align:right;white-space:nowrap">${fmt(o.val)}</td>
+      <td style="white-space:nowrap"><button class="btn bd bsm" onclick="printEmpCard(${esc(JSON.stringify(e))})">🖨 Ажилтны карт</button> <button class="btn bd bsm" onclick="openIssue(null,${esc(JSON.stringify(e))})">+ Олгох</button></td>
+    </tr>`).join('')}</tbody></table></div>` : '<div class="card"><div class="empty"><div class="ei">👷</div>Олголт алга</div></div>';
+}
+
+// ── Шинэ олголт ──
+let _isLines = 0;
+function issueItemOptions(sel) {
+  const pc = new Set(ppeCats()), all = items.filter(i => !i.archived && !isKitchen(i));
+  const ppe = all.filter(i => pc.has(i.cat)).sort((a, b) => a.name.localeCompare(b.name, 'mn'));
+  const rest = all.filter(i => !pc.has(i.cat)).sort((a, b) => (a.cat || '').localeCompare(b.cat || '', 'mn') || a.name.localeCompare(b.name, 'mn'));
+  const opt = i => `<option value="${i.id}"${+sel === i.id ? ' selected' : ''}${i.qty <= 0 ? ' style="color:#999"' : ''}>${esc(i.name)} — ${i.qty} ${esc(i.unit)}</option>`;
+  return `<option value="">— хэрэгсэл сонгох —</option>${ppe.length ? `<optgroup label="🦺 ХХХ (${ppe.length})">${ppe.map(opt).join('')}</optgroup>` : ''}<optgroup label="Бусад хэрэгсэл, бараа">${rest.map(opt).join('')}</optgroup>`;
+}
+function addIssueLine(itemId) {
+  const id = ++_isLines, box = document.getElementById('is-lines'); if (!box) return;
+  const div = document.createElement('div'); div.className = 'is-line'; div.id = 'isl' + id;
+  div.style.cssText = 'display:grid;grid-template-columns:2.4fr .9fr .8fr 1.3fr 30px;gap:6px;margin-bottom:6px;align-items:center';
+  div.innerHTML = `<select class="is-item" onchange="isLineInfo(${id})">${issueItemOptions(itemId)}</select>
+    <input class="is-size" placeholder="Хэмжээ (42, XL)">
+    <input class="is-qty" type="number" min="0.01" step="any" value="1">
+    <input class="is-note" placeholder="Тайлбар">
+    <button class="btn br2 bic" onclick="document.getElementById('isl${id}').remove()" title="Хасах">✕</button>
+    <div class="is-info" style="grid-column:1/-1;font-size:11px;color:var(--mu);margin-top:-3px"></div>`;
+  box.appendChild(div); isLineInfo(id);
+}
+function isLineInfo(id) {
+  const row = document.getElementById('isl' + id); if (!row) return;
+  const it = items.find(i => i.id === +row.querySelector('.is-item').value);
+  row.querySelector('.is-info').textContent = it ? `Үлдэгдэл ${it.qty} ${it.unit} · ${fmt(it.price)}/${it.unit} · ${it.cat}` : '';
+}
+function openIssue(itemId, emp) {
+  _isLines = 0;
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:780px">
+    <h3>👷 Ажилтанд олголт хийх</h3>
+    <div class="fg" style="grid-template-columns:1.4fr 1.2fr 1fr">
+      <div class="fgr"><label>Ажилтан <span style="color:#dc2626">*</span></label><input id="is-emp" list="emp-dl" autocomplete="off" value="${esc(emp || '')}" placeholder="Нэр" oninput="const p=empPos(this.value.trim());if(p)document.getElementById('is-pos').value=p">${empDatalist()}</div>
+      <div class="fgr"><label>Албан тушаал</label><input id="is-pos" value="${esc(empPos(emp || ''))}" placeholder="Гагнуурчин, слесарь..."></div>
+      <div class="fgr"><label>Огноо</label><input id="is-date" type="date" value="${todayISO()}"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:2.4fr .9fr .8fr 1.3fr 30px;gap:6px;margin:14px 0 6px;font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em"><span>ХХХ / хэрэгсэл</span><span>Хэмжээ</span><span>Тоо</span><span>Тайлбар</span><span></span></div>
+    <div id="is-lines"></div>
+    <div style="display:flex;gap:6px;margin-top:4px">
+      <button class="btn bd bsm" onclick="addIssueLine()">+ Мөр нэмэх</button>
+      <button class="btn bd bsm" onclick="openNewPPE()">🦺 Шинэ ХХХ бараа нэмэх</button>
+    </div>
+    <div class="fgr" style="margin-top:12px"><label>Тэмдэглэл</label><input id="is-note" placeholder="Жш: шинэ ажилтан, улирлын олголт..."></div>
+    <div class="mact"><button class="btn bp" onclick="doIssue()">✓ Олгож, хүлээлгэн өгөх хуудас хэвлэх</button><button class="btn bd" onclick="closeM()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  addIssueLine(itemId); if (!itemId) { addIssueLine(); }
+  setTimeout(() => document.getElementById(emp ? 'is-pos' : 'is-emp')?.focus(), 50);
+}
+function openNewPPE() {
+  const ov = document.createElement('div'); ov.className = 'mov'; ov.id = 'ppe-mov'; ov.style.zIndex = 120;
+  const pc = ppeCats().length ? ppeCats() : [PPE_CAT];
+  ov.innerHTML = `<div class="modal" style="width:440px">
+    <h3>🦺 Шинэ ХХХ / хэрэгсэл агуулахад нэмэх</h3>
+    <div class="fg">
+      <div class="fgr full"><label>Нэр <span style="color:#dc2626">*</span></label><input id="np-name" placeholder="Жш: Гагнуурын бээлий, Хамгаалалтын гутал"></div>
+      <div class="fgr"><label>Ангилал</label><select id="np-cat">${[...new Set([...pc, ...cats])].map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Нэгж</label><select id="np-unit">${[...new Set(['хос', 'ширхэг', 'иж бүрдэл', ...units])].map(u => `<option>${esc(u)}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Агуулахад байгаа тоо</label><input id="np-qty" type="number" min="0" step="any" value="0"></div>
+      <div class="fgr"><label>Нэгж үнэ (₮)</label><input id="np-price" type="number" min="0" step="any" value="0"></div>
+      <div class="fgr"><label>Доод хэмжээ</label><input id="np-min" type="number" min="0" step="any" value="5"></div>
+      <div class="fgr"><label>Код / SKU</label><input id="np-sku" placeholder="заавал биш"></div>
+    </div>
+    <div class="mact"><button class="btn bp" onclick="doNewPPE()">+ Нэмэх</button><button class="btn bd" onclick="document.getElementById('ppe-mov').remove()">Болих</button></div>
+  </div>`;
+  document.body.appendChild(ov); document.getElementById('np-name').focus();
+}
+function doNewPPE() {
+  const g = id => document.getElementById(id).value.trim();
+  const name = g('np-name'); if (!name) { alert('Нэр оруулна уу!'); return; }
+  const ex = items.find(i => !i.archived && i.name.toLowerCase() === name.toLowerCase());
+  if (ex) { document.getElementById('ppe-mov').remove(); placeIssueItem(ex.id); toast(`«${ex.name}» агуулахад байгаа тул сонголоо (үлдэгдэл ${ex.qty} ${ex.unit})`); return; }
+  let cat = g('np-cat');
+  if (cat === PPE_CAT && !cats.includes(PPE_CAT)) { cats.push(PPE_CAT); }
+  if (!ppeCats().includes(cat) && cat === PPE_CAT) ppeCats().push(cat);
+  if (!units.includes(g('np-unit'))) units.push(g('np-unit'));
+  const it = { id: gid(), name, sku: g('np-sku'), cat, unit: g('np-unit'), qty: parseFloat(g('np-qty')) || 0, price: parseFloat(g('np-price')) || 0, minQty: parseFloat(g('np-min')) || 0, loc: '', note: '', addedDate: todayISO(), spec: '', image: '' };
+  items.push(it); addLog('Шинэ бараа', it.name, it.qty, it.unit, '', todayISO());
+  save_all(); document.getElementById('ppe-mov').remove(); toast('🦺 ' + name + ' нэмэгдлээ');
+  placeIssueItem(it.id);
+}
+// Нээлттэй олголтын мөрүүдийн жагсаалтыг шинэчилж, эхний хоосон мөрөнд сонгоно
+function placeIssueItem(itemId) {
+  let placed = false;
+  document.querySelectorAll('.is-line').forEach(row => { const sel = row.querySelector('.is-item'), v = sel.value; sel.innerHTML = issueItemOptions(v);
+    if (!placed && !v) { sel.value = itemId; placed = true; } isLineInfo(+row.id.slice(3)); });
+  if (!placed) addIssueLine(itemId);
+}
+function doIssue() {
+  let emp = document.getElementById('is-emp').value.trim();
+  if (!emp) { alert('Ажилтны нэр оруулна уу!'); document.getElementById('is-emp').focus(); return; }
+  const date = document.getElementById('is-date').value || todayISO(), pos = document.getElementById('is-pos').value.trim(), note = document.getElementById('is-note').value.trim();
+  const lines = [];
+  for (const row of document.querySelectorAll('.is-line')) {
+    const it = items.find(i => i.id === +row.querySelector('.is-item').value); const qty = parseFloat(row.querySelector('.is-qty').value);
+    if (!it) continue;
+    if (!qty || qty <= 0) { alert(`${it.name} — тоо оруулна уу!`); return; }
+    lines.push({ itemId: it.id, name: it.name, unit: it.unit, price: +it.price || 0, qty, size: row.querySelector('.is-size').value.trim(), note: row.querySelector('.is-note').value.trim() });
+  }
+  if (!lines.length) { alert('Нэг ч хэрэгсэл сонгоогүй байна!'); return; }
+  const need = {}; lines.forEach(l => need[l.itemId] = (need[l.itemId] || 0) + l.qty);
+  const short = Object.entries(need).map(([id, q]) => ({ it: items.find(i => i.id === +id), q })).filter(x => x.q > x.it.qty);
+  if (short.length && !confirm(`Агуулахын үлдэгдэл хүрэлцэхгүй:\n${short.map(x => `• ${x.it.name}: ${x.q} хэрэгтэй, ${x.it.qty} байна`).join('\n')}\n\nҮлдэгдэл хасах руу орох ч үргэлжлүүлэх үү?`)) return;
+  emp = rememberEmp(emp); setEmpPos(emp, pos);
+  const x = { id: gid(), no: nextIssueNo(), date, emp, pos, note, lines, created: new Date().toISOString(), by: (typeof curUser !== 'undefined' && curUser?.name) || '' };
+  lines.forEach(l => {
+    items = items.map(i => i.id === l.itemId ? Object.assign({}, i, { qty: Math.max(0, +(i.qty - l.qty).toFixed(4)) }) : i);
+    addLog(ISSUE_ACT, l.name, l.qty, l.unit, x.no, date, 'агуулах', [l.size ? 'хэмжээ ' + l.size : '', l.note].filter(Boolean).join(' · '), emp);
+  });
+  issues.unshift(x); save_all(); closeM();
+  toast(`✓ ${x.no} — ${emp}-д ${lines.length} хэрэгсэл олгогдлоо`);
+  _empTab = 'issue'; if (view === 'emps') rEmps();
+  printIssue(x.id);
+}
+function showIssue(id) {
+  const x = issues.find(i => i.id === id); if (!x) return;
+  const ov = document.createElement('div'); ov.className = 'mov'; ov.onclick = e => { if (e.target === ov) closeM(); };
+  ov.innerHTML = `<div class="modal" style="width:640px">
+    <h3>${esc(x.no)} ${x.cancelled ? '<span class="badge" style="background:#fee2e2;color:#dc2626">цуцалсан</span>' : ''}</h3>
+    <div style="font-size:13px;margin-bottom:12px">👷 <b>${esc(x.emp)}</b>${x.pos ? ' · ' + esc(x.pos) : ''} · ${esc(x.date)}${x.note ? `<div style="color:var(--mu);margin-top:4px">${esc(x.note)}</div>` : ''}</div>
+    <div style="border:1px solid var(--br);border-radius:12px;overflow:hidden"><table class="tight" style="margin:0"><thead><tr><th>#</th><th>Хэрэгсэл</th><th>Хэмжээ</th><th style="text-align:right">Тоо</th><th style="text-align:right">Дүн</th><th>Тайлбар</th></tr></thead><tbody>
+    ${x.lines.map((l, n) => `<tr><td>${n + 1}</td><td style="font-weight:600">${esc(l.name)}</td><td>${esc(l.size || '')}</td><td style="text-align:right">${l.qty} ${esc(l.unit || '')}</td><td style="text-align:right">${fmt(l.qty * l.price)}</td><td>${esc(l.note || '')}</td></tr>`).join('')}
+    <tr style="font-weight:800;background:var(--s2)"><td colspan="4">Нийт</td><td style="text-align:right">${fmt(issueTotal(x))}</td><td></td></tr></tbody></table></div>
+    ${x.cancelled ? `<div class="wbox" style="margin-top:12px;font-size:13px">${esc(x.cancelled.date)}-нд цуцалсан: ${esc(x.cancelled.why || '')}</div>` : ''}
+    <div class="mact">
+      <button class="btn bp" onclick="printIssue(${x.id})">🖨 Хүлээлгэн өгөх хуудас</button>
+      <button class="btn bd" onclick="closeM();printEmpCard(${esc(JSON.stringify(x.emp))})">🖨 Ажилтны карт</button>
+      ${x.cancelled ? '' : `<button class="btn br2" onclick="cancelIssue(${x.id})">Цуцлах</button>`}
+      <button class="btn bd" onclick="closeM()">Хаах</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+}
+function cancelIssue(id) {
+  const x = issues.find(i => i.id === id); if (!x || x.cancelled) return;
+  const why = prompt(`${x.no}-г цуцалж, хэрэгслийг агуулах руу буцаах уу?\nШалтгаан:`, 'Алдаатай бүртгэл');
+  if (why === null) return;
+  x.lines.forEach(l => {
+    items = items.map(i => i.id === l.itemId ? Object.assign({}, i, { qty: +(i.qty + l.qty).toFixed(4) }) : i);
+    addLog('Орлого', l.name, l.qty, l.unit, x.no, todayISO(), 'агуулах', `Олголт цуцалсан (${x.emp}): ${why}`);
+  });
+  x.cancelled = { date: todayISO(), why };
+  save_all(); closeM(); toast(x.no + ' цуцлагдлаа'); if (view === 'emps') rEmps();
+}
+function printIssue(id) {
+  const x = issues.find(i => i.id === id); if (!x) return;
+  printDoc('ХУВИЙН ХАМГААЛАХ ХЭРЭГСЭЛ, БАГАЖ ХЭРЭГСЭЛ ХҮЛЭЭЛГЭН ӨГӨХ ХУУДАС',
+    `№ <b>${esc(x.no)}</b> · Огноо: <b>${esc(x.date)}</b><br>Ажилтан: <b>${esc(x.emp)}</b>${x.pos ? ' · Албан тушаал: <b>' + esc(x.pos) + '</b>' : ''}${x.note ? '<br>Тэмдэглэл: ' + esc(x.note) : ''}${x.cancelled ? '<br><b style="color:#dc2626">ЦУЦАЛСАН ' + esc(x.cancelled.date) + '</b>' : ''}`,
+    '<tr><th>#</th><th>Нэр</th><th>Хэмжээ</th><th>Нэгж</th><th class="r">Тоо</th><th class="r">Нэгж үнэ</th><th class="r">Дүн</th><th>Тайлбар</th></tr>',
+    x.lines.map((l, n) => `<tr><td>${n + 1}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.size || '')}</td><td>${esc(l.unit || '')}</td><td class="r"><b>${l.qty}</b></td><td class="r">${fmt(l.price)}</td><td class="r">${fmt(l.qty * l.price)}</td><td>${esc(l.note || '')}</td></tr>`).join('')
+    + `<tr class="tot"><td colspan="6">НИЙТ</td><td class="r">${fmt(issueTotal(x))}</td><td></td></tr>`,
+    { after: '<p style="margin-top:14px;font-size:11px">Дээрх хэрэгслийг бүрэн бүтэн хүлээн авсан бөгөөд зориулалтын дагуу ашиглаж, хадгалах, гэмтээсэн, гээгдүүлсэн тохиолдолд хариуцлага хүлээхийг зөвшөөрч байна.</p>',
+      signs: ['Хүлээлгэн өгсөн (нярав)', 'Хүлээн авсан: ' + x.emp, 'ХАБ-ын ажилтан'] });
+}
+function printEmpCard(emp) {
+  const rows = [];
+  issues.filter(x => x.emp === emp && !x.cancelled).sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(x => x.lines.forEach(l => rows.push({ x, l })));
+  printDoc('АЖИЛТНЫ ХУВИЙН ХАМГААЛАХ ХЭРЭГСЛИЙН КАРТ', `Ажилтан: <b>${esc(emp)}</b>${empPos(emp) ? ' · ' + esc(empPos(emp)) : ''} · ${rows.length} хэрэгсэл · ${esc(todayISO())}-ны байдлаар`,
+    '<tr><th>#</th><th>Огноо</th><th>Баримт</th><th>Нэр</th><th>Хэмжээ</th><th class="r">Тоо</th><th class="r">Дүн</th><th style="width:16%">Гарын үсэг</th></tr>',
+    rows.map(({ x, l }, n) => `<tr><td>${n + 1}</td><td>${esc(x.date)}</td><td>${esc(x.no)}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.size || '')}</td><td class="r">${l.qty} ${esc(l.unit || '')}</td><td class="r">${fmt(l.qty * l.price)}</td><td></td></tr>`).join('')
+    + `<tr class="tot"><td colspan="6">НИЙТ</td><td class="r">${fmt(rows.reduce((s, r) => s + r.l.qty * r.l.price, 0))}</td><td></td></tr>`,
+    { signs: ['Нярав', 'ХАБ-ын ажилтан', 'Ажилтан'] });
+}
+
+// ═══════════════════════════════════════════════════════
 // АЖИЛТНЫ ОЛГОЛТ — хэн юу авсан
 // ═══════════════════════════════════════════════════════
 let _empF = { emp:'', d1:'', d2:'', cat:'' };
@@ -5979,7 +6318,7 @@ function empRows() {
   }).filter(Boolean);
 }
 
-function rEmps() {
+function rEmpsReport() {
   if (!_empF.d1 && !_empF.d2 && !_empF._init) {
     const n = new Date(); _empF._init = true;
     _empF.d1 = `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-01`;
@@ -6021,7 +6360,7 @@ function rEmps() {
     </tr>`).join('');
 
   const reqSet = new Set(recvReqCats());
-  document.getElementById('content').innerHTML = `
+  document.getElementById('emp-body').innerHTML = `
     <div class="tbar" style="flex-wrap:wrap;gap:8px">
       <select onchange="setEmpF('emp',this.value)" style="width:170px">
         <option value="">Бүх ажилтан</option>
@@ -6058,6 +6397,8 @@ function rEmps() {
         <div style="display:flex;gap:6px"><input id="newemp" placeholder="Ажилтны нэр" onkeydown="if(event.key==='Enter')addEmp()" style="flex:1"><button class="btn bp bsm" onclick="addEmp()">+ Нэмэх</button></div>
       </div>
       <div class="card">
+        <div class="sec-title">🦺 ХХХ ангилал (олголтод эхэнд харагдана)</div>
+        <div style="margin-bottom:14px">${cats.map(c=>`<label style="display:inline-flex;align-items:center;gap:6px;padding:3px 12px 3px 0;font-size:13px;font-weight:400;cursor:pointer"><input type="checkbox" ${ppeCats().includes(c)?'checked':''} onchange="const s=new Set(ppeCats());this.checked?s.add(${esc(JSON.stringify(c))}):s.delete(${esc(JSON.stringify(c))});company.ppeCats=[...s];save_all()" style="width:auto"> ${esc(c)}</label>`).join('')}</div>
         <div class="sec-title">🔒 Хүлээн авагчийг заавал бичих ангилал</div>
         <div style="font-size:11px;color:var(--mu);margin:-4px 0 10px">Эдгээр ангиллын барааг хэн авсныг бичихгүй бол зарлагадахгүй.</div>
         ${cats.map(c=>`<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;cursor:pointer"><input type="checkbox" ${reqSet.has(c)?'checked':''} onchange="toggleReqCat(${esc(JSON.stringify(c))},this.checked)" style="width:auto"> ${esc(c)}</label>`).join('')}

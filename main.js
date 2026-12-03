@@ -183,6 +183,19 @@ ipcMain.handle('get-config', () => {
   return { dataRoot: store.root, dataFile: store.file, backupDir: store.backupDir, defaultRoot: DEFAULT_ROOT, serverUrl: c.serverUrl || '', version: app.getVersion() };
 });
 ipcMain.handle('check-update',   () => { checkUpdates(true); return true; });
+
+// Хадгалж чадаагүй өөрчлөлтийн нөөц — өгөгдлийн хавтсаас тусдаа (AppData) газар
+const PENDING = path.join(app.getPath('userData'), 'pending-save.json');
+ipcMain.handle('pending-save', (e, json) => { try { fs.writeFileSync(PENDING + '.tmp', json, 'utf8'); fs.renameSync(PENDING + '.tmp', PENDING); return true; } catch (x) { try { fs.writeFileSync(PENDING, json, 'utf8'); return true; } catch (y) { return false; } } });
+ipcMain.handle('pending-read',  () => { try { return fs.existsSync(PENDING) ? fs.readFileSync(PENDING, 'utf8') : null; } catch (x) { return null; } });
+ipcMain.handle('pending-clear', () => { try { if (fs.existsSync(PENDING)) fs.renameSync(PENDING, PENDING.replace('.json', '-' + Date.now() + '.old.json')); } catch (x) {} return true; });
+// Оношлогоо: өгөгдлийн хэмжээ, сүүлийн алдаанууд
+ipcMain.handle('diag', () => {
+  const st = f => { try { return fs.statSync(f).size; } catch (e) { return 0; } };
+  let log = '';
+  try { const f = path.join(store.root, 'error.log'); if (fs.existsSync(f)) { const b = fs.readFileSync(f, 'utf8'); log = b.slice(-6000); } } catch (e) {}
+  return { dataFile: store.file, dataSize: st(store.file), pending: fs.existsSync(PENDING), errorLog: log, version: app.getVersion() };
+});
 ipcMain.handle('install-update', () => { installNow(); return true; });
 
 ipcMain.handle('change-data-dir', async () => {
@@ -225,7 +238,7 @@ if (gotLock) {
     const onError = (e, where) => {
       try { fs.appendFileSync(path.join(store.root, 'error.log'), `${new Date().toISOString()} v${app.getVersion()} ${where} ${e.code || ''} ${e.stack || e}\n`); } catch (x) {}
     };
-    server = http.createServer(createHandler({ store, webRoot: __dirname, auth: null, onError }));
+    server = http.createServer(createHandler({ store, webRoot: __dirname, auth: null, onError, maxBody: 600 * 1024 * 1024 }));
     const start = p => server.listen(p, '127.0.0.1');
     server.on('listening', () => {
       port = server.address().port;

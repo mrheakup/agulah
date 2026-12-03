@@ -15,4 +15,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkUpdate:      () => ipcRenderer.invoke('check-update'),
   installUpdate:    () => ipcRenderer.invoke('install-update'),
   onUpdate:         cb => ipcRenderer.on('upd', (e, s) => cb(s)),
+  pendingSave:      json => ipcRenderer.invoke('pending-save', json),
+  pendingRead:      () => ipcRenderer.invoke('pending-read'),
+  pendingClear:     () => ipcRenderer.invoke('pending-clear'),
+  diag:             () => ipcRenderer.invoke('diag'),
 });
