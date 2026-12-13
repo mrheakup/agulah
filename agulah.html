@@ -2909,7 +2909,7 @@ function printAct(id) {
 // ═══════════════════════════════════════════════════════
 const ISO_DEF = {
   act:  { title: 'Хөрөнгө актлах акт маягт', doc: 'Хөрөнгө актлах акт', code: 'ISO9001-KH-БМ-063', std: 'ISO 9001:2015, Бүлэг 4.4', conf: 'Зөвхөн дотоод хэрэгцээнд - Нээлттэй',
-          keeper: 'Нягтлан бодогч', prep: 'Санхүү хариуцсан захирал /CFO/', rev: 'Гүйцэтгэх захирал / CEO /', ver: 'V1', date: '2026.10.08', last: '93', signs: 'Акт үүсгэсэн, Шалгасан, Баталсан' },
+          keeper: 'Нягтлан бодогч', prep: 'Санхүү хариуцсан захирал /CFO/', rev: 'Гүйцэтгэх захирал / CEO /', ver: 'V1', date: '2026.10.08', last: '', signs: 'Акт үүсгэсэн, Шалгасан, Баталсан' },
   dmg:  { title: 'Эвдрэлийн тайлан маягт', doc: 'Эвдрэлийн тайлан', code: '', std: 'ISO 9001:2015, Бүлэг 4.4', conf: 'Зөвхөн дотоод хэрэгцээнд - Нээлттэй',
           keeper: 'Механик инженер', prep: '', rev: 'Гүйцэтгэх захирал / CEO /', ver: 'V1', date: '', last: '', signs: 'Тайлан гаргасан, Шалгасан, Баталсан' },
   just: { title: 'Худалдан авах үндэслэл маягт', doc: 'Худалдан авах үндэслэл', code: '', std: 'ISO 9001:2015, Бүлэг 4.4', conf: 'Зөвхөн дотоод хэрэгцээнд - Нээлттэй',
@@ -2936,8 +2936,10 @@ function isoNextNo(k, list, fallback) {
   const c = isoCfg(k), code = c.code; if (!code) return fallback;
   const pre = code + '-';
   const n = list.reduce((mx, x) => String(x.no || '').startsWith(pre) ? Math.max(mx, parseInt(String(x.no).slice(pre.length)) || 0) : mx, parseInt(c.last) || 0);
-  return pre + (n + 1);
+  return pre + String(n + 1).padStart(2, '0');
 }
+// v2.2.0-ийн «93-аас үргэлжлүүлэх» тохиргоог цуцалж -01-ээс эхлүүлнэ
+setTimeout(() => { const a = company.iso && company.iso.act; if (a && a.last === '93' && !company.isoNo01) { a.last = ''; company.isoNo01 = true; save_all(); } }, 1600);
 // Мэдээллийн хүснэгт: [нэр, утга, нэр2, утга2] эсвэл [нэр, утга] (бүтэн мөр)
 function isoKV(rows) {
   return '<table class="kv">' + rows.map(r => r.length >= 4
@@ -2992,7 +2994,7 @@ ${opts.body}
 // Маягтын тохиргоо (дугаар, хувилбар, хянасан...) — company.iso-д хадгалагдана
 function openIsoCfg(k) {
   k = k || 'act'; const c = isoCfg(k);
-  const F = [['title', 'Маягтын нэр (толгойд)'], ['doc', 'Баримтын гарчиг'], ['code', 'Маягтын дугаар (жишээ ISO9001-KH-БМ-063)'], ['last', 'Өмнөх сүүлийн дугаар (цаасан дээр)'], ['ver', 'Хувилбар'], ['date', 'Маягт баталсан огноо'],
+  const F = [['title', 'Маягтын нэр (толгойд)'], ['doc', 'Баримтын гарчиг'], ['code', 'Маягтын дугаар (жишээ ISO9001-KH-БМ-063)'], ['last', 'Өмнөх сүүлийн дугаар (хоосон бол -01-ээс эхэлнэ)'], ['ver', 'Хувилбар'], ['date', 'Маягт баталсан огноо'],
     ['std', 'Хамаарах стандартын шаардлага'], ['conf', 'Нууцлал'], ['keeper', 'Хөтлөх этгээд'], ['prep', 'Боловсруулсан'], ['rev', 'Хянасан'], ['signs', 'Гарын үсэг (таслалаар)']];
   const ov = document.createElement('div'); ov.className = 'mov';
   ov.innerHTML = `<div class="modal" style="width:640px;max-height:90vh;overflow-y:auto"><h3>⚙ ISO маягтын тохиргоо</h3>
