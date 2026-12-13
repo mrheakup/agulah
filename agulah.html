@@ -38,7 +38,7 @@
 body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;transition:background .2s,color .2s}
 
 /* ═══ Sidebar ═══ */
-#sb{width:236px;background:var(--sb);color:var(--sb-tx);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;border-right:1px solid var(--sb-br);padding-bottom:12px}
+#sb{width:236px;position:sticky;top:0;height:100vh;align-self:flex-start;z-index:20;background:var(--sb);color:var(--sb-tx);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;border-right:1px solid var(--sb-br);padding-bottom:12px}
 .logo{padding:22px 22px 16px}
 .logo-t{font-size:19px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(90deg,var(--ac),var(--or));-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo-s{font-size:11px;color:var(--sb-mu);margin-top:2px;letter-spacing:.04em;text-transform:uppercase}
