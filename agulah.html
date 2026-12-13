@@ -2441,7 +2441,7 @@ function delTx(ids) {
   archive.tx = archive.tx.slice(0, 2000);
   const del = new Set(ok.map(t => t.id)); txlog = txlog.filter(t => !del.has(t.id));
   save_all(); toast(`🗑 ${ok.length} гүйлгээ устгагдлаа, үлдэгдэл засагдлаа`);
-  if (view === 'hist') filterHist(); else render();
+  afterTxChange();
 }
 // Андуурч бүртгэсэн: Орлого ↔ Зарлага солих (үлдэгдлийг 2 дахин засна)
 function swapTx(id) {
@@ -2451,7 +2451,7 @@ function swapTx(id) {
   if (it) it.qty = Math.max(0, Math.round(((+it.qty || 0) + (to === 'Орлого' ? 2 * q : -2 * q)) * 1000) / 1000);
   t.note = [t.note, `${t.action}→${to} (${_currentUser?.name || ''} ${todayISO()})`].filter(Boolean).join(' · ');
   t.action = to; if (to === 'Орлого') t.location = t.location || 'агуулах';
-  save_all(); toast('🔁 ' + to + ' болгож засагдлаа'); if (view === 'hist') filterHist(); else render();
+  save_all(); toast('🔁 ' + to + ' болгож засагдлаа'); afterTxChange();
 }
 
 function clearHist() {
@@ -5035,10 +5035,8 @@ function doSaveLogDate(id) {
   h.date = val;
   save_all();
   toast('Огноо шинэчлэгдлээ');
-  closeM();
-  // Re-render whichever page is active
-  if (view === 'hist') { filterHist(); }
-  else { render(); }
+  closeTop();
+  afterTxChange();
 }
 
 function editLogNote(id) {
@@ -5071,8 +5069,8 @@ function doSaveLogNote(id) {
   if (h.desc) h.lineNote = true; // гараар зассан тул зөвхөн note-г харуулна (ажлын ерөнхий desc хэвээр)
   save_all();
   toast('Тайлбар хадгалагдлаа');
-  closeM();
-  if (view === 'hist') { filterHist(); } else { render(); }
+  closeTop();
+  afterTxChange();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -7004,9 +7002,9 @@ function showItemDetail(id) {
     'Шилжүүлэг':'#fef3c7;color:#b45309',
   };
 
-  const ov = document.createElement('div'); ov.className = 'mov';
+  const ov = document.createElement('div'); ov.className = 'mov'; ov.id = 'itemdet'; ov.dataset.id = it.id;
   ov.onclick = e => { if(e.target===ov) closeM(); };
-  ov.innerHTML = `<div class="modal" style="width:820px;max-height:85vh;overflow-y:auto;position:relative;padding-top:0">
+  ov.innerHTML = `<div class="modal" style="width:860px;max-height:85vh;overflow-y:auto;position:relative;padding-top:0">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 26px 14px;position:sticky;top:0;background:var(--wh);z-index:10;border-bottom:1px solid var(--br);margin:0 -26px 16px;border-radius:16px 16px 0 0">
       <div>
         <h3 style="margin:0;font-size:18px">${esc(it.name)}</h3>
@@ -7081,38 +7079,7 @@ function showItemDetail(id) {
     <div id="iu-box" style="margin-bottom:18px"></div>
 
     <!-- Transaction history -->
-    <div style="font-size:13px;font-weight:700;color:#44403c;margin-bottom:8px">
-      📋 Гүйлгээний түүх
-      <span style="font-size:11px;font-weight:400;color:var(--mu);margin-left:6px">сүүлийн 20</span>
-    </div>
-    ${history.length === 0
-      ? '<div style="color:var(--mu);font-size:13px;padding:8px 0">Гүйлгээ байхгүй</div>'
-      : `<div style="border:1px solid var(--br);border-radius:8px;overflow:hidden">
-          <table style="margin:0">
-            <thead><tr>
-              <th>Огноо</th><th>Үйлдэл</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Авсан</th><th>Тайлбар</th><th></th>
-            </tr></thead>
-            <tbody>${history.map(h => {
-              const c2 = actionColor[h.action] || '#f3f4f6;color:#374151';
-              const locL = h.location==='үйлдвэр'?'🏭 Үйлдвэр': h.location==='агуулах'?'🏪 Агуулах':'';
-              const locC = h.location==='үйлдвэр'?'color:#b45309': h.location==='агуулах'?'color:#1d4ed8':'color:var(--mu)';
-              const isIn = ['Орлого','Шинэ бараа','Тооллого (илүү)','Багаж буцаасан'].includes(h.action);
-              const isMove = h.action==='Шилжүүлэг';
-              const qSign = isMove?'⇄': isIn?'+':'-';
-              const qColor = isMove?'color:#b45309': isIn?'color:#16a34a':'color:#dc2626';
-              return '<tr>' +
-                '<td style="font-size:11px;color:var(--mu);white-space:nowrap">'+esc(h.date)+'</td>' +
-                '<td><span class="badge" style="background:'+c2+'">'+esc(h.action)+'</span></td>' +
-                '<td style="font-weight:700;'+qColor+'">'+qSign+h.qty+' '+esc(h.unit||'')+'</td>' +
-                '<td style="font-size:11px;'+locC+';white-space:nowrap">'+locL+'</td>' +
-                '<td style="font-size:12px;color:#7c3aed">'+(h.jobNo?esc(h.jobNo):'')+'</td>' +
-                '<td style="font-size:12px;white-space:nowrap">'+recvCell(h)+'</td>' +
-                '<td style="font-size:12px;color:#44403c;min-width:110px;max-width:240px;white-space:normal;word-break:break-word">'+esc(logNote(h))+'</td>' +
-                '<td style="white-space:nowrap"><button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote('+h.id+')" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate('+h.id+')" style="font-size:10px;padding:2px 6px">📅</button></td>' +
-              '</tr>';
-            }).join('')}</tbody>
-          </table>
-        </div>`}
+    <div id="idh-box"></div>
 
     <div class="mact" style="margin-top:16px">
       <button class="btn bp" onclick="closeM();openEdit(${it.id})">✏ Засах</button>
@@ -7126,7 +7093,81 @@ function showItemDetail(id) {
   if (!window._iuKeep) _iu.job = '';   // шинжилгээний хуудаснаас ирээгүй бол ажлын шүүлтүүрийг цэвэрлэнэ
   window._iuKeep = false;
   renderItemUsage(it.id);
+  renderItemHist(it.id);
 }
+
+// Барааны дэлгэрэнгүй доторх гүйлгээний түүх — шүүлтүүр, эрэмбэ, засах/солих/устгах
+window._idh = window._idh || { act: '', d1: '', d2: '', sort: 'desc', all: false };
+function renderItemHist(id) {
+  const it = items.find(i => i.id === id), box = document.getElementById('idh-box'); if (!it || !box) return;
+  const f = window._idh, del = can('delete'), ed = can('edit');
+  const IN = ['Орлого','Шинэ бараа','Тооллого (илүү)','Багаж буцаасан'], OUT = ['Зарлага','Ажлын зарлага',ISSUE_ACT,'Акт','Тооллого (дутуу)','Багаж олгосон'];
+  let list = txlog.filter(t => t.name === it.name && (f.act === 'edit' ? t.action === 'Засварласан' : t.action !== 'Засварласан'));
+  if (f.act === 'in') list = list.filter(t => IN.includes(t.action));
+  else if (f.act === 'out') list = list.filter(t => OUT.includes(t.action));
+  else if (f.act && f.act !== 'edit') list = list.filter(t => t.action === f.act);
+  if (f.d1) list = list.filter(t => txDateKey(t) >= f.d1);
+  if (f.d2) list = list.filter(t => txDateKey(t) && txDateKey(t) <= f.d2);
+  list = sortTx(list, f.sort);
+  const n = list.length, shown = f.all ? list : list.slice(0, 30);
+  const sumIn = list.filter(t => IN.includes(t.action)).reduce((a, t) => a + (+t.qty || 0), 0), sumOut = list.filter(t => OUT.includes(t.action)).reduce((a, t) => a + (+t.qty || 0), 0);
+  const t = todayISO(), m = t.slice(0, 7);
+  const R = { '': ['', ''], '7': [addDaysISO(t, -6), t], 'month': [m + '-01', t], '90': [addDaysISO(t, -89), t] };
+  const rk = Object.keys(R).find(k => R[k][0] === f.d1 && R[k][1] === f.d2);
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:700">📋 Гүйлгээний түүх <span style="font-size:11px;font-weight:400;color:var(--mu)">${n} бичлэг · <span style="color:#16a34a">+${+sumIn.toFixed(3)}</span> / <span style="color:#dc2626">−${+sumOut.toFixed(3)}</span> ${esc(it.unit)}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        ${[['', 'Бүгд'], ['7', '7 хоног'], ['month', 'Энэ сар'], ['90', '3 сар']].map(([k, l]) => `<button class="btn ${rk === k ? 'bp' : 'bd'} bsm" onclick="_idh.d1='${R[k][0]}';_idh.d2='${R[k][1]}';renderItemHist(${id})">${l}</button>`).join('')}
+        <select style="width:auto;padding:4px 8px;font-size:12px" onchange="_idh.act=this.value;renderItemHist(${id})">
+          ${[['', 'Бүх үйлдэл'], ['in', '⬇ Орлого'], ['out', '⬆ Зарлага'], ['Шилжүүлэг', '⇄ Шилжүүлэг'], ['edit', '✏ Засварласан']].map(([v, l]) => `<option value="${v}"${f.act === v ? ' selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <select style="width:auto;padding:4px 8px;font-size:12px" onchange="_idh.sort=this.value;renderItemHist(${id})">
+          ${[['desc', '📅 Шинэ нь эхэнд'], ['asc', '📅 Хуучин нь эхэнд'], ['entry', '🕘 Бүртгэсэн дараалал']].map(([v, l]) => `<option value="${v}"${f.sort === v ? ' selected' : ''}>${l}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;font-size:12px;color:var(--mu)">
+      <input type="date" value="${f.d1}" style="width:140px;padding:4px 8px;font-size:12px" onchange="_idh.d1=this.value;renderItemHist(${id})"> —
+      <input type="date" value="${f.d2}" style="width:140px;padding:4px 8px;font-size:12px" onchange="_idh.d2=this.value;renderItemHist(${id})">
+      ${del && n ? `<span style="flex:1"></span><button class="btn br2 bsm" id="idh-delsel" disabled onclick="delTx([...document.querySelectorAll('.idhck:checked')].map(c=>+c.value))">🗑 Сонгосныг устгах</button>` : ''}
+    </div>
+    ${!n ? '<div style="color:var(--mu);font-size:13px;padding:8px 0">Гүйлгээ байхгүй</div>' : `<div style="border:1px solid var(--br);border-radius:8px;overflow:hidden"><table style="margin:0">
+      <thead><tr>${del ? `<th style="width:26px"><input type="checkbox" style="width:auto" onchange="document.querySelectorAll('.idhck').forEach(c=>c.checked=this.checked);idhSelUpd()"></th>` : ''}<th>Огноо</th><th>Үйлдэл</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Авсан</th><th>Тайлбар</th><th></th></tr></thead>
+      <tbody>${shown.map(h => {
+        const locL = h.location === 'үйлдвэр' ? '🏭 Үйлдвэр' : h.location === 'агуулах' ? '🏪 Агуулах' : '';
+        const locC = h.location === 'үйлдвэр' ? 'color:#b45309' : h.location === 'агуулах' ? 'color:#1d4ed8' : 'color:var(--mu)';
+        const isMove = h.action === 'Шилжүүлэг', isEd = h.action === 'Засварласан', isIn = IN.includes(h.action) || (isEd && h.delta > 0);
+        const qs = isMove ? '⇄' : isEd ? (h.delta > 0 ? '+' : '') + (h.delta ?? '') : (isIn ? '+' : '−') + h.qty;
+        const qc = isMove ? 'color:#b45309' : isIn ? 'color:#16a34a' : 'color:#dc2626';
+        const sw = h.action === 'Орлого' ? 'Зарлага' : (h.action === 'Зарлага' || h.action === 'Ажлын зарлага') ? 'Орлого' : '';
+        return `<tr>
+          ${del ? `<td><input type="checkbox" class="idhck" value="${h.id}" style="width:auto" onchange="idhSelUpd()"></td>` : ''}
+          <td style="font-size:11px;color:var(--mu);white-space:nowrap">${esc(h.date)}</td>
+          <td>${badge(h.action)}</td>
+          <td style="font-weight:700;white-space:nowrap;${qc}">${isMove ? '⇄ ' + h.qty : qs} ${esc(h.unit || '')}</td>
+          <td style="font-size:11px;${locC};white-space:nowrap">${locL}</td>
+          <td style="font-size:12px;color:#7c3aed">${h.jobNo ? esc(h.jobNo) : ''}</td>
+          <td style="font-size:12px;white-space:nowrap">${recvCell(h)}</td>
+          <td style="font-size:12px;min-width:110px;max-width:230px;white-space:normal;word-break:break-word">${esc(logNote(h))}${h.by ? `<div style="font-size:10px;color:var(--mu)">✍ ${esc(h.by)}</div>` : ''}</td>
+          <td style="white-space:nowrap">${ed ? `<button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote(${h.id})" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate(${h.id})" style="font-size:10px;padding:2px 6px">📅</button>` : ''}${ed && sw ? ` <button class="btn bd bic" title="Андуурсан бол «${sw}» болгох" onclick="swapTx(${h.id})" style="font-size:10px;padding:2px 6px">🔁</button>` : ''}${del ? ` <button class="btn br2 bic" title="Устгах (үлдэгдлийг буцаана)" onclick="delTx([${h.id}])" style="font-size:10px;padding:2px 6px">🗑</button>` : ''}</td>
+        </tr>`; }).join('')}</tbody></table></div>
+      ${n > shown.length ? `<div style="text-align:center;margin-top:8px"><button class="btn bd bsm" onclick="_idh.all=true;renderItemHist(${id})">Бүх ${n} бичлэгийг харах</button></div>` : ''}`}`;
+}
+function idhSelUpd() {
+  const k = document.querySelectorAll('.idhck:checked').length, b = document.getElementById('idh-delsel');
+  if (b) { b.disabled = !k; b.textContent = '🗑 Сонгосныг устгах' + (k ? ' (' + k + ')' : ''); }
+}
+// Гүйлгээ өөрчлөгдсөний дараа: түүхийн хуудас, барааны дэлгэрэнгүйг шинэчлэх
+function afterTxChange() {
+  if (view === 'hist') filterHist(); else render();
+  const m = document.getElementById('itemdet'); if (!m) return;
+  const st = m.querySelector('.modal')?.scrollTop || 0, id = +m.dataset.id;
+  m.remove(); window._iuKeep = true; showItemDetail(id);
+  const n = document.getElementById('itemdet'); if (n) n.querySelector('.modal').scrollTop = st;
+}
+// Зөвхөн дээд талын цонхыг хаах (доорх барааны цонх үлдэнэ)
+function closeTop() { const a = document.querySelectorAll('.mov'); if (a.length) a[a.length - 1].remove(); }
 
 // ═══════════════════════════════════════════════════════
 // ARCHIVE — Архив
