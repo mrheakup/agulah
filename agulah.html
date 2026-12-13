@@ -692,6 +692,7 @@ function addLog(action, name, qty, unit, jobNo='', isoDate='', location='', note
   const d = isoDate || new Date().toISOString().slice(0,10);
   const e = {id:gid(), action, name, qty, unit, jobNo, date: d, location, note};
   if (recv) e.recv = recv;
+  if (_currentUser) e.by = _currentUser.name;
   txlog.unshift(e);
 }
 
@@ -797,6 +798,7 @@ const titles = {
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
 };
 function go(v) {
+  if (users.length && _currentUser && !navAllowed(v)) { toast('🔒 Энэ хэсэгт хандах эрх байхгүй', true); return; }
   view=v;
   document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));
   const navEl = document.getElementById('nav-'+v);
@@ -815,6 +817,13 @@ function updBadge() {
 // RENDER ROUTER
 // ═══════════════════════════════════════════════════════
 function render() {
+  // Хэрэглэгчийн мэдээллийг (эрх өөрчлөгдсөн байж магадгүй) серверийн өгөгдлөөс шинэчлэх
+  if (users.length) {
+    let sid = _currentUser?.id; if (sid == null) try { sid = localStorage.getItem('ag_session_v3'); } catch (e) {}
+    _currentUser = sid != null ? users.find(u => String(u.id) === String(sid) && u.active !== false) || null : null;
+    if (_currentUser && !navAllowed(view)) view = ROLE_NAV[_currentUser.role]?.find(navAllowed) || 'dash';
+  }
+  document.body.classList.toggle('ro-user', !!users.length && !!_currentUser && !can('add') && !can('edit') && !can('delete'));
   // Хэрэглэгч тохируулагдсан бол нэвтрэх шаардлагатай
   if (users.length > 0 && !_currentUser) {
     showLoginOverlay();
@@ -828,7 +837,7 @@ function render() {
   const ub = document.getElementById('user-badge');
   if (ub) {
     if (_currentUser) {
-      const roleIcon = {admin:'👑',manager:'🔑',worker:'👷'}[_currentUser.role]||'👤';
+      const roleIcon = ROLES[_currentUser.role]?.icon||'👤';
       ub.textContent = roleIcon + ' ' + _currentUser.name;
       ub.style.display = 'inline';
     } else if (users.length > 0) {
@@ -2295,8 +2304,18 @@ function showJobDetail(jobNo) {
 // ═══════════════════════════════════════════════════════
 // HISTORY
 // ═══════════════════════════════════════════════════════
+// Гүйлгээг огноогоор эрэмбэлэх (огноо зассан бол тэр дарааллаараа орно)
+const txDateKey = h => /^\d{4}-\d{2}-\d{2}/.test(h.date || '') ? h.date.slice(0, 10) : '';
+function sortTx(list, mode) {
+  const a = list.slice();
+  if (mode === 'entry') return a.sort((x, y) => (+y.id || 0) - (+x.id || 0));
+  const dir = mode === 'asc' ? 1 : -1;
+  return a.sort((x, y) => dir * (txDateKey(x).localeCompare(txDateKey(y)) || ((+x.id || 0) - (+y.id || 0))));
+}
+const TX_ALL = ['Орлого','Зарлага','Ажлын зарлага','Ажилтны олголт','Шинэ бараа','Шилжүүлэг','Засварласан','Устгасан','Акт','Багаж олгосон','Багаж буцаасан','Тооллого (илүү)','Тооллого (дутуу)'];
 function rHist() {
   const uniqueJobs=[...new Set(txlog.filter(t=>t.jobNo).map(t=>t.jobNo))];
+  const del = can('delete');
   document.getElementById('content').innerHTML=`
     <div class="tbar" style="flex-wrap:wrap;gap:8px">
       <input type="search" id="hsrch" placeholder="🔍 Бараа, ажил, тайлбар (нэр)..." oninput="filterHist()" style="width:200px">
@@ -2310,18 +2329,41 @@ function rHist() {
       </select>
       <select id="hact" onchange="filterHist()" style="width:150px">
         <option value="">Бүх үйлдэл</option>
-        ${['Орлого','Зарлага','Ажлын зарлага','Ажилтны олголт','Шинэ бараа','Шилжүүлэг','Засварласан','Устгасан','Акт','Багаж олгосон','Багаж буцаасан','Тооллого (илүү)','Тооллого (дутуу)'].map(a=>`<option>${a}</option>`).join('')}
+        <option value="@in">⬇ Бүх орлого</option><option value="@out">⬆ Бүх зарлага</option>
+        ${TX_ALL.map(a=>`<option>${a}</option>`).join('')}
       </select>
       <input type="date" id="hd1" onchange="filterHist()" title="Эхлэх огноо" style="width:140px">
       <input type="date" id="hd2" onchange="filterHist()" title="Дуусах огноо" style="width:140px">
+      <select id="hsort" onchange="filterHist()" style="width:190px" title="Эрэмбэ">
+        <option value="desc">📅 Огноогоор — шинэ нь эхэнд</option>
+        <option value="asc">📅 Огноогоор — хуучин нь эхэнд</option>
+        <option value="entry">🕘 Бүртгэсэн дарааллаар</option>
+      </select>
+    </div>
+    <div class="tbar" style="flex-wrap:wrap;gap:6px;margin-top:-6px">
+      ${[['today','Өнөөдөр'],['7','7 хоног'],['month','Энэ сар'],['prev','Өмнөх сар'],['','Бүх хугацаа']].map(([k,l])=>`<button class="btn bd bsm" onclick="histRange('${k}')">${l}</button>`).join('')}
       <div class="sp"></div>
       <span id="hcount" style="font-size:12px;color:var(--mu);align-self:center"></span>
-      <button class="btn br2 bsm" onclick="clearHist()">🗑 Устгах (админ)</button>
+      ${del ? `<button class="btn br2 bsm" id="hdelsel" onclick="delTx(histSel())" disabled>🗑 Сонгосныг устгах</button>` : ''}
+      ${_currentUser?.role === 'admin' || (!users.length) ? `<button class="btn bd bsm" onclick="clearHist()" title="Бүх түүхийг устгах (үлдэгдэл өөрчлөгдөхгүй)">🧨 Бүгдийг цэвэрлэх</button>` : ''}
     </div>
-    <div class="card" style="padding:0;overflow:hidden" id="htable">
-      ${buildHistTable(txlog)}
-    </div>`;
-  updateHistCount(txlog.length);
+    <div class="card" style="padding:0;overflow:hidden" id="htable"></div>`;
+  filterHist();
+}
+function histRange(k) {
+  const t = todayISO(), d1 = document.getElementById('hd1'), d2 = document.getElementById('hd2');
+  const m = t.slice(0, 7);
+  if (k === 'today') { d1.value = t; d2.value = t; }
+  else if (k === '7') { d1.value = addDaysISO(t, -6); d2.value = t; }
+  else if (k === 'month') { d1.value = m + '-01'; d2.value = t; }
+  else if (k === 'prev') { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 2, 1), pm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); d1.value = pm + '-01'; d2.value = addDaysISO(m + '-01', -1); }
+  else { d1.value = ''; d2.value = ''; }
+  filterHist();
+}
+const histSel = () => [...document.querySelectorAll('.hck:checked')].map(c => +c.value);
+function histSelUpd() {
+  const n = histSel().length, b = document.getElementById('hdelsel');
+  if (b) { b.disabled = !n; b.textContent = '🗑 Сонгосныг устгах' + (n ? ' (' + n + ')' : ''); }
 }
 
 function updateHistCount(n) {
@@ -2331,11 +2373,15 @@ function updateHistCount(n) {
 
 function buildHistTable(data) {
   if(!data.length) return `<div class="empty"><div class="ei">📄</div>Гүйлгээний түүх хоосон</div>`;
-  return `<table><thead><tr><th>Огноо</th><th>Үйлдэл</th><th>Бараа</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Хүлээн авагч</th><th>Тайлбар</th><th></th></tr></thead>
-    <tbody>${data.map(h=>{
+  const del = can('delete'), ed = can('edit');
+  const shown = data.slice(0, 1500);
+  return `<table><thead><tr>${del?`<th style="width:28px"><input type="checkbox" style="width:auto" title="Бүгдийг сонгох" onchange="document.querySelectorAll('.hck').forEach(c=>c.checked=this.checked);histSelUpd()"></th>`:''}<th>Огноо</th><th>Үйлдэл</th><th>Бараа</th><th>Тоо</th><th>Байршил</th><th>Ажлын №</th><th>Хүлээн авагч</th><th>Тайлбар</th><th></th></tr></thead>
+    <tbody>${shown.map(h=>{
       const locLabel = h.location==='үйлдвэр'?'🏭 Үйлдвэр': h.location==='агуулах'?'🏪 Агуулах':'';
       const locColor = h.location==='үйлдвэр'?'color:#b45309': h.location==='агуулах'?'color:#1d4ed8':'color:var(--mu)';
+      const sw = h.action === 'Орлого' ? 'Зарлага' : (h.action === 'Зарлага' || h.action === 'Ажлын зарлага') ? 'Орлого' : '';
       return `<tr>
+        ${del?`<td><input type="checkbox" class="hck" value="${h.id}" style="width:auto" onchange="histSelUpd()"></td>`:''}
         <td style="font-size:11px;color:var(--mu);white-space:nowrap">${esc(h.date)}</td>
         <td>${badge(h.action)}</td>
         <td style="font-weight:600">${esc(h.name)}</td>
@@ -2343,10 +2389,10 @@ function buildHistTable(data) {
         <td style="font-size:11px;${locColor};white-space:nowrap">${locLabel}</td>
         <td style="font-size:12px;color:#7c3aed;font-weight:600">${h.jobNo?esc(h.jobNo):''}</td>
         <td style="font-size:12px;white-space:nowrap">${recvCell(h)}</td>
-        <td style="font-size:12px;color:#44403c;min-width:120px;max-width:280px;white-space:normal;word-break:break-word">${esc(logNote(h))}</td>
-        <td style="white-space:nowrap"><button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote(${h.id})" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate(${h.id})" style="font-size:10px;padding:2px 6px">📅</button></td>
+        <td style="font-size:12px;min-width:120px;max-width:280px;white-space:normal;word-break:break-word">${esc(logNote(h))}${h.by?`<div style="font-size:10px;color:var(--mu)">✍ ${esc(h.by)}</div>`:''}</td>
+        <td style="white-space:nowrap">${ed?`<button class="btn bd bic" title="Тайлбар засах" onclick="editLogNote(${h.id})" style="font-size:10px;padding:2px 6px">✏</button> <button class="btn bd bic" title="Огноо засах" onclick="editLogDate(${h.id})" style="font-size:10px;padding:2px 6px">📅</button>`:''}${ed&&sw?` <button class="btn bd bic" title="Андуурсан бол «${sw}» болгож солих" onclick="swapTx(${h.id})" style="font-size:10px;padding:2px 6px">🔁</button>`:''}${del?` <button class="btn br2 bic" title="Устгах (үлдэгдлийг буцаана)" onclick="delTx([${h.id}])" style="font-size:10px;padding:2px 6px">🗑</button>`:''}</td>
       </tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}</tbody></table>${data.length > shown.length ? `<div style="padding:10px;font-size:12px;color:var(--mu);text-align:center">Эхний ${shown.length} бичлэг харагдаж байна — огноо эсвэл үйлдлээр шүүнэ үү</div>` : ''}`;
 }
 
 function filterHist() {
@@ -2356,21 +2402,61 @@ function filterHist() {
   const em = document.getElementById('hemp')?.value||'';
   const d1 = document.getElementById('hd1')?.value||'';
   const d2 = document.getElementById('hd2')?.value||'';
+  const IN = ['Орлого','Шинэ бараа','Тооллого (илүү)','Багаж буцаасан'], OUT = ['Зарлага','Ажлын зарлага',ISSUE_ACT,'Акт','Тооллого (дутуу)','Багаж олгосон'];
   const d  = txlog.filter(h=>
     (!s  || h.name.toLowerCase().includes(s) || String(h.jobNo||'').toLowerCase().includes(s) || logNote(h).toLowerCase().includes(s) || String(h.recv||'').toLowerCase().includes(s)) &&
     (!em || recvOf(h)?.name === em) &&
     (!j  || h.jobNo === j) &&
-    (!a  || h.action === a) &&
-    (!d1 || h.date >= d1) &&
-    (!d2 || h.date <= d2)
+    (!a  || (a === '@in' ? IN.includes(h.action) : a === '@out' ? OUT.includes(h.action) : h.action === a)) &&
+    (!d1 || txDateKey(h) >= d1) &&
+    (!d2 || (txDateKey(h) && txDateKey(h) <= d2))
   );
-  document.getElementById('htable').innerHTML = buildHistTable(d);
-  updateHistCount(d.length);
+  const el = document.getElementById('htable'); if (!el) return;
+  el.innerHTML = buildHistTable(sortTx(d, document.getElementById('hsort')?.value || 'desc'));
+  updateHistCount(d.length); histSelUpd();
+}
+
+// Гүйлгээ устгахад барааны үлдэгдэлд үзүүлсэн нөлөөг буцаана
+function txUndoQty(h) {
+  const q = +h.qty || 0;
+  if (h.action === 'Орлого' || h.action === 'Тооллого (илүү)') return -q;
+  if (h.action === 'Зарлага' || h.action === 'Ажлын зарлага' || h.action === 'Тооллого (дутуу)') return q;
+  if (h.action === 'Засварласан' && typeof h.delta === 'number') return -h.delta;
+  return 0;
+}
+const TX_LOCK = { 'Акт': '«Элэгдэл/Акт» хэсгээс актыг устгана уу', 'Ажилтны олголт': '«Ажилтны олголт» хэсгээс олголтыг цуцална уу', 'Багаж олгосон': '«Багаж олгох/буцаах» хэсгээс багажийг буцаана уу', 'Багаж буцаасан': '«Багаж олгох/буцаах» хэсгээс засна уу' };
+function delTx(ids) {
+  const list = txlog.filter(t => ids.includes(t.id)); if (!list.length) return;
+  const locked = list.filter(t => TX_LOCK[t.action]), ok = list.filter(t => !TX_LOCK[t.action]);
+  if (!ok.length) { alert('Эдгээр гүйлгээг энд устгах боломжгүй:\n' + [...new Set(locked.map(t => '• ' + t.action + ': ' + TX_LOCK[t.action]))].join('\n')); return; }
+  const lines = ok.slice(0, 12).map(t => { const d = txUndoQty(t); return `• ${t.date} ${t.action} — ${t.name} ${t.qty} ${t.unit || ''}${d ? `  (үлдэгдэл ${d > 0 ? '+' : ''}${+d.toFixed(3)})` : ''}`; }).join('\n');
+  if (!confirm(`${ok.length} гүйлгээг устгах уу?\n\n${lines}${ok.length > 12 ? '\n…' : ''}\n\nБарааны үлдэгдэл буцаж тооцогдоно.${locked.length ? `\n\n${locked.length} гүйлгээ (акт, олголт, багаж) өөрийн хэсгээс устгагдана — алгасна.` : ''}`)) return;
+  const by = _currentUser?.name || '', at = new Date().toISOString();
+  archive.tx = archive.tx || [];
+  ok.forEach(t => {
+    const d = txUndoQty(t), it = items.find(i => i.name === t.name);
+    if (it && d) it.qty = Math.max(0, Math.round(((+it.qty || 0) + d) * 1000) / 1000);
+    archive.tx.unshift(Object.assign({}, t, { delBy: by, delAt: at }));
+  });
+  archive.tx = archive.tx.slice(0, 2000);
+  const del = new Set(ok.map(t => t.id)); txlog = txlog.filter(t => !del.has(t.id));
+  save_all(); toast(`🗑 ${ok.length} гүйлгээ устгагдлаа, үлдэгдэл засагдлаа`);
+  if (view === 'hist') filterHist(); else render();
+}
+// Андуурч бүртгэсэн: Орлого ↔ Зарлага солих (үлдэгдлийг 2 дахин засна)
+function swapTx(id) {
+  const t = txlog.find(x => x.id === id); if (!t) return;
+  const to = t.action === 'Орлого' ? 'Зарлага' : 'Орлого', q = +t.qty || 0, it = items.find(i => i.name === t.name);
+  if (!confirm(`«${t.name}» ${q} ${t.unit || ''} — ${t.action} → ${to} болгох уу?\nҮлдэгдэл ${to === 'Орлого' ? '+' : '−'}${2 * q} ${t.unit || ''} өөрчлөгдөнө.`)) return;
+  if (it) it.qty = Math.max(0, Math.round(((+it.qty || 0) + (to === 'Орлого' ? 2 * q : -2 * q)) * 1000) / 1000);
+  t.note = [t.note, `${t.action}→${to} (${_currentUser?.name || ''} ${todayISO()})`].filter(Boolean).join(' · ');
+  t.action = to; if (to === 'Орлого') t.location = t.location || 'агуулах';
+  save_all(); toast('🔁 ' + to + ' болгож засагдлаа'); if (view === 'hist') filterHist(); else render();
 }
 
 function clearHist() {
   requireAdmin(() => {
-    if (!confirm('Гүйлгээний түүхийг БҮГДИЙГ устгах уу?\nЭнэ үйлдлийг буцаах боломжгүй!')) return;
+    if (!confirm('Гүйлгээний түүхийг БҮГДИЙГ устгах уу?\nБарааны үлдэгдэл өөрчлөгдөхгүй. Энэ үйлдлийг буцаах боломжгүй!')) return;
     txlog=[]; save_all(); rHist(); toast('Түүх цэвэрлэгдлээ');
   });
 }
@@ -4096,6 +4182,7 @@ function dmgToJust(id) {
 // ADMIN AUTH
 // ═══════════════════════════════════════════════════════
 function requireAdmin(callback) {
+  if (users.length) { if (_currentUser?.role === 'admin' || can('delete')) callback(); else denied('delete'); return; }
   if (!company.adminPwd) {
     // No password set — warn and let through
     if (confirm('Админ нууц үг тохируулаагүй байна.\n"Тийм" дарвал тохиргоо руу орно.')) go('cats');
@@ -4141,43 +4228,77 @@ setInterval(() => { _adminAuth = false; }, 15 * 60 * 1000);
 
 
 // ═══════════════════════════════════════════════════════
-// ROLE SYSTEM
+// ROLE SYSTEM — эрх, зөвшөөрөл
 // ═══════════════════════════════════════════════════════
 const ROLES = {
-  admin:   { label:'Админ',    color:'#7c3aed', icon:'👑', desc:'Бүх эрх — устгах, тохиргоо, хэрэглэгч нэмэх' },
-  manager: { label:'Менежер',  color:'#1d4ed8', icon:'🔑', desc:'Зөвшөөрөх, тайлан харах, бараа засах' },
-  worker:  { label:'Ажилтан',  color:'#15803d', icon:'👷', desc:'Зарлага бүртгэх, хүсэлт гаргах, харах' },
+  admin:       { label:'Админ',        color:'#7c3aed', icon:'👑', desc:'Бүх эрх, хэрэглэгчдэд эрх олгоно' },
+  storekeeper: { label:'Нярав',        color:'#0e7490', icon:'📦', desc:'Орлого, зарлага, бараа бүртгэх, засах' },
+  manager:     { label:'Менежер',      color:'#1d4ed8', icon:'🔑', desc:'Харах, тайлан, хүсэлт зөвшөөрөх' },
+  worker:      { label:'Ажилтан',      color:'#15803d', icon:'👷', desc:'Зарлага бүртгэх, хүсэлт гаргах' },
+  guest:       { label:'Зочин',        color:'#78716c', icon:'👁', desc:'Зөвхөн харах' },
 };
-
-// Nav items allowed per role (worker sees limited nav)
+const PERMS = {
+  add:      ['➕ Бүртгэх', 'Орлого, зарлага, акт, хүсэлт, олголт шинээр бүртгэх'],
+  edit:     ['✏ Засах', 'Бараа, гүйлгээний огноо/тайлбар, баримт засах'],
+  delete:   ['🗑 Устгах', 'Бараа, гүйлгээ, акт, баримт устгах, буцаах'],
+  approve:  ['✅ Зөвшөөрөх', 'Худалдан авалтын хүсэлт зөвшөөрөх, хөрөнгө актлах'],
+  export:   ['📤 Экспорт', 'Excel, JSON татах, хэвлэх'],
+  settings: ['⚙ Тохиргоо', 'Ангилал, маягт, нөөцлөлт, импорт'],
+};
+const ROLE_PERMS = {
+  admin:       { add:1, edit:1, delete:1, approve:1, export:1, settings:1 },
+  storekeeper: { add:1, edit:1, delete:0, approve:0, export:1, settings:0 },
+  manager:     { add:0, edit:0, delete:0, approve:1, export:1, settings:0 },
+  worker:      { add:1, edit:0, delete:0, approve:0, export:0, settings:0 },
+  guest:       { add:0, edit:0, delete:0, approve:0, export:0, settings:0 },
+};
+const ALL_NAV = ['dash','items','use','joblist','hist','purchase','act','just','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'];
+const VIEW_NAV = ['dash','items','kitchen','fast','joblist','hist','report','stockrep','usage','reorder','assets'];
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','just','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','just','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
-  worker:  ['dash','items','use','joblist','purchase','just','tools','count','kitchen','fast','emps'],
+  admin:       ALL_NAV,
+  storekeeper: ALL_NAV.filter(x => x !== 'users'),
+  manager:     ['dash','items','use','joblist','hist','purchase','act','just','damage','report','suppliers','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
+  worker:      ['dash','items','use','joblist','purchase','just','tools','count','kitchen','fast','emps'],
+  guest:       VIEW_NAV,
 };
-
-function applyRoleNav() {
-  if (!users.length) return; // no user system set up yet
-  const role = _currentUser?.role || 'worker';
-  const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','just','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'];
-  allNavIds.forEach(id => {
-    const el = document.getElementById('nav-' + id);
-    if (el) el.style.display = allowed.includes(id) ? '' : 'none';
-  });
+function userPerms(u) {
+  if (!u) return {};
+  if (u.role === 'admin') return Object.assign({}, ROLE_PERMS.admin);
+  return Object.assign({}, ROLE_PERMS[u.role] || ROLE_PERMS.guest, u.perms || {});
 }
-
-function canDo(action) {
-  if (!users.length) return true; // no user system → all allowed
+// can('delete') — хэрэглэгч бүртгээгүй бол бүх эрхтэй
+function can(p) {
+  if (!users.length) return true;
   if (!_currentUser) return false;
-  const role = _currentUser.role;
-  const perms = {
-    admin:   ['view','add','edit','delete','approve','settings','export','clearHistory'],
-    manager: ['view','add','edit','approve','export'],
-    worker:  ['view','add'],
-  };
-  return (perms[role] || []).includes(action);
+  return !!userPerms(_currentUser)[p];
 }
+function navAllowed(id) {
+  if (!users.length) return true;
+  const role = _currentUser?.role || 'guest';
+  if (id === 'users') return role === 'admin';
+  if (['cats', 'backup', 'archive'].includes(id) && role !== 'admin' && !can('settings') && !(id === 'archive' && can('delete'))) return false;
+  return (ROLE_NAV[role] || VIEW_NAV).includes(id);
+}
+function applyRoleNav() {
+  ALL_NAV.forEach(id => { const el = document.getElementById('nav-' + id); if (el) el.style.display = navAllowed(id) ? '' : 'none'; });
+}
+// Хуучин дуудлагуудтай нийцүүлэх
+function canDo(action) { return can({ view: 'view', clearHistory: 'delete' }[action] || action) || action === 'view'; }
+function denied(p) { toast('🔒 ' + (PERMS[p] ? PERMS[p][0].replace(/^\S+\s/, '') : 'Энэ үйлдлийн') + ' эрх танд байхгүй. Админаас эрх авна уу.', true); }
+// Үйлдлийн функцуудыг эрхээр хамгаална (товчийг дарахад эрхгүй бол зогсоно)
+const GUARD = {
+  add:      ['openAdd','openAdj','openUseForm','openPurchaseForm','openActForm','openJust','openDamageForm','openLoan','openReturn','openAssetForm','openAssetFromItems','openIssue','openNewPPE','openReceiveModal','dmgToAct','dmgToJust','justToPR'],
+  edit:     ['openEdit','editActForm','editLogDate','editLogNote','editTag','removeTag','editJobLineDate','editJobDesc','editDamage','openSupplierForm','clearItemImage','removeActImg','rmJustImg','removeDmgImg','finishCount','restoreItem','restorePR','restoreAct','restoreJob','swapTx'],
+  delete:   ['doDel','delPR','delAct','delJust','delJobLine','delJob','delDamage','delSupplier','delBudget','delCount','delAsset','cancelIssue','delEmp','archiveItem','archivePR','archiveAct','archiveJob','clearHist','doDemoClean','delTx'],
+  approve:  ['setPRStatus','openDispose'],
+  export:   ['exportOneJobExcel','exportJobsExcel','doExport','exportExcel','exportByCat','exportAssetsJSON','exportAssets','exportUsage','csvDownload','exportStockRep'],
+  settings: ['openIsoCfg','openKitchenCats','removeLogo','doImport','doMergeImport','openActRenum','doActRenum','showDiag'],
+};
+function installGuards() { Object.entries(GUARD).forEach(([p, names]) => names.forEach(n => {
+  const f = window[n]; if (typeof f !== 'function' || f._g) return;
+  const g = function (...a) { if (!can(p)) { denied(p); if (this instanceof HTMLInputElement) this.value = ''; return; } return f.apply(this, a); };
+  g._g = 1; window[n] = g;
+})); }
 
 
 // ─── LOGIN OVERLAY ────────────────────────────────────────
@@ -4202,7 +4323,7 @@ function showLoginOverlay() {
     sel.innerHTML = '<option value="">-- Сонгох --</option>' +
       users.filter(u=>u.active!==false).map(u =>
         '<option value="'+u.id+'">'+
-        ({admin:'👑',manager:'🔑',worker:'👷'}[u.role]||'👤')+' '+esc(u.name)+
+        (ROLES[u.role]?.icon||'👤')+' '+esc(u.name)+(u.title?' — '+esc(u.title):'')+
         '</option>'
       ).join('');
   }
@@ -4232,8 +4353,8 @@ function doLogin() {
     return;
   }
 
-  const u = users.find(x => x.id === uid);
-  if (!u || u.pwd !== pwd) {
+  const u = users.find(x => x.id === uid && x.active !== false);
+  if (!u || (u.pwd || '') !== pwd) {
     if (err) { err.textContent = 'Нууц үг буруу байна!'; err.style.display = 'block'; }
     const pwd2 = document.getElementById('lo-pwd');
     if (pwd2) { pwd2.value = ''; pwd2.focus(); }
@@ -4246,10 +4367,7 @@ function doLogin() {
   hideLoginOverlay();
 
   // Эрхийн дагуу эхний хуудас руу явах
-  const role = u.role;
-  if (role === 'worker') view = 'use';
-  else if (role === 'manager') view = 'dash';
-  else view = 'dash';
+  view = u.role === 'worker' ? 'use' : 'dash';
 
   render();
   toast(ROLES[u.role]?.icon+' Тавтай морил, '+u.name+'!');
@@ -4270,8 +4388,8 @@ function showUserMenu() {
            ${users.map(u=>`<option value="${u.id}">${esc(u.name)} — ${ROLES[u.role]?.label||u.role}</option>`).join('')}
          </select>
          <input id="login-pwd" type="password" placeholder="Нууц үг" style="margin-bottom:12px;text-align:center;letter-spacing:4px"
-           onkeydown="if(event.key==='Enter')doLogin()">
-         <button class="btn bp" style="width:100%" onclick="doLogin()">Нэвтрэх</button>
+           onkeydown="if(event.key==='Enter')doLoginMenu()">
+         <button class="btn bp" style="width:100%" onclick="doLoginMenu()">Нэвтрэх</button>
          <div id="login-err" style="color:var(--red);font-size:12px;margin-top:8px;display:none">Нууц үг буруу!</div>`}
     <button class="btn bd" style="width:100%;margin-top:10px" onclick="closeM()">Хаах</button>
   </div>`;
@@ -4279,11 +4397,11 @@ function showUserMenu() {
   setTimeout(()=>{ document.getElementById('login-pwd')?.focus(); }, 100);
 }
 
-function doLogin() {
+function doLoginMenu() {
   const uid = parseInt(document.getElementById('login-user')?.value);
   const pwd = document.getElementById('login-pwd')?.value || '';
-  const u = users.find(x => x.id === uid);
-  if (!u || u.pwd !== pwd) {
+  const u = users.find(x => x.id === uid && x.active !== false);
+  if (!u || (u.pwd || '') !== pwd) {
     const el = document.getElementById('login-err');
     if (el) { el.style.display = 'block'; document.getElementById('login-pwd').value = ''; }
     return;
@@ -4305,92 +4423,131 @@ function logout() {
 // USERS PAGE
 // ═══════════════════════════════════════════════════════
 function rUsers() {
-  if (!canDo('settings')) {
-    document.getElementById('content').innerHTML = `<div class="card"><div class="empty"><div class="ei">🔒</div>Энэ хэсэгт хандах эрх байхгүй</div></div>`;
+  if (users.length && _currentUser?.role !== 'admin') {
+    document.getElementById('content').innerHTML = `<div class="card"><div class="empty"><div class="ei">🔒</div>Хэрэглэгчийн эрхийг зөвхөн админ удирдана</div></div>`;
     return;
   }
+  const pk = Object.keys(PERMS);
   document.getElementById('content').innerHTML = `
     <div class="card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <div class="sec-title">👥 Хэрэглэгчид</div>
-        <button class="btn bp" onclick="openUserForm(null)">+ Хэрэглэгч нэмэх</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap">
+        <div class="sec-title" style="margin:0">👥 Хэрэглэгчид ба эрх</div>
+        <div style="display:flex;gap:6px">${users.length < 2 ? '<button class="btn bg" onclick="openTeamSetup()">⚡ Манай багийг нэмэх</button>' : ''}<button class="btn bp" onclick="openUserForm(null)">+ Хэрэглэгч нэмэх</button></div>
       </div>
       ${users.length === 0
         ? `<div class="empty" style="padding:30px"><div class="ei">👥</div>
-            <div>Хэрэглэгч байхгүй — бүх хүн бүтэн эрхтэй</div>
-            <div style="font-size:12px;color:var(--mu);margin-top:8px">Хэрэглэгч нэмсний дараа нэвтрэх систем идэвхжинэ</div>
-           </div>`
-        : `<table>
-            <thead><tr><th>Нэр</th><th>Эрх</th><th>Тайлбар</th><th>Үйлдэл</th></tr></thead>
+            <div>Хэрэглэгч байхгүй — одоо хэн ч нэвтрэхгүйгээр бүх эрхтэй ажиллаж байна</div>
+            <div style="font-size:12px;color:var(--mu);margin-top:8px">«⚡ Манай багийг нэмэх» дарж админ, нярав, менежер, зочин хэрэглэгчдээ нэг дор үүсгэнэ. Үүнээс хойш нэвтэрч орно.</div></div>`
+        : `<div style="overflow-x:auto"><table>
+            <thead><tr><th>Хэрэглэгч</th><th>Эрх</th>${pk.map(p => `<th style="text-align:center;font-size:11px" title="${esc(PERMS[p][1])}">${PERMS[p][0]}</th>`).join('')}<th></th></tr></thead>
             <tbody>
-              ${users.map(u=>`<tr>
-                <td><span style="font-size:16px">${ROLES[u.role]?.icon||'👤'}</span> <b>${esc(u.name)}</b></td>
-                <td><span class="badge" style="background:${ROLES[u.role]?.color||'#ccc'}20;color:${ROLES[u.role]?.color||'#333'}">${ROLES[u.role]?.label||u.role}</span></td>
-                <td style="font-size:12px;color:var(--mu)">${ROLES[u.role]?.desc||''}</td>
-                <td>
-                  <button class="btn bd bsm" onclick="openUserForm(${u.id})">✏</button>
-                  <button class="btn br2 bsm" onclick="delUser(${u.id})" style="margin-left:4px">🗑</button>
-                </td>
-              </tr>`).join('')}
-            </tbody>
-          </table>`}
+              ${users.map(u => { const pr = userPerms(u), R = ROLES[u.role] || ROLES.guest; return `<tr${u.active === false ? ' style="opacity:.45"' : ''}>
+                <td><b>${esc(u.name)}</b>${u.title ? `<div style="font-size:11px;color:var(--mu)">${esc(u.title)}</div>` : ''}${_currentUser?.id === u.id ? '<div style="font-size:10px;color:var(--ac)">● та</div>' : ''}</td>
+                <td><span class="badge" style="background:${R.color}20;color:${R.color}">${R.icon} ${R.label}</span></td>
+                ${pk.map(p => `<td style="text-align:center"><input type="checkbox" style="width:auto;cursor:pointer" ${pr[p] ? 'checked' : ''} ${u.role === 'admin' ? 'disabled title="Админ бүх эрхтэй"' : `onchange="setUserPerm(${u.id},'${p}',this.checked)"`}></td>`).join('')}
+                <td style="white-space:nowrap"><button class="btn bd bsm" onclick="openUserForm(${u.id})">✏</button>
+                  <button class="btn br2 bsm" onclick="delUser(${u.id})" style="margin-left:4px">🗑</button></td>
+              </tr>`; }).join('')}
+            </tbody></table></div>
+            <div style="font-size:12px;color:var(--mu);margin-top:10px">Нүдийг чагтлахад тухайн хүний эрх шууд өөрчлөгдөнө. Админ үргэлж бүх эрхтэй.</div>`}
     </div>
-    <div class="card" style="background:#fffbeb;border-color:#fde68a">
-      <div style="font-size:13px;font-weight:700;margin-bottom:8px">⚠ Эрхийн тухай</div>
-      <div style="font-size:12px;color:#78716c;line-height:1.7">
-        <b>👑 Админ</b> — бүх зүйлийг хийж болно: устгах, тохиргоо, хэрэглэгч удирдах<br>
-        <b>🔑 Менежер</b> — захиалга зөвшөөрөх, тайлан харах, бараа засах, экспорт<br>
-        <b>👷 Ажилтан</b> — зарлага бүртгэх, хүсэлт гаргах, бараа харах<br><br>
-        Хэрэглэгч нэмэх хүртэл системд нэвтрэх шаардлагагүй.
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Эрхийн төрөл (анхдагч)</div>
+      <div style="font-size:12px;color:var(--mu);line-height:1.9">
+        ${Object.values(ROLES).map(r => `<b style="color:${r.color}">${r.icon} ${r.label}</b> — ${r.desc}`).join('<br>')}
       </div>
     </div>`;
 }
-
+function setUserPerm(uid, p, on) {
+  const u = users.find(x => x.id === uid); if (!u) return;
+  u.perms = Object.assign({}, u.perms || {}, { [p]: on ? 1 : 0 });
+  save_all(); toast(`${u.name}: ${PERMS[p][0]} ${on ? 'олгогдлоо' : 'хасагдлаа'}`);
+}
 function openUserForm(uid) {
   const u = uid ? users.find(x => x.id === uid) : null;
+  const pr = u ? userPerms(u) : ROLE_PERMS.storekeeper;
   const ov = document.createElement('div'); ov.className = 'mov';
-  ov.innerHTML = `<div class="modal" style="width:400px">
+  ov.innerHTML = `<div class="modal" style="width:460px">
     <h3>${u ? 'Хэрэглэгч засах' : 'Шинэ хэрэглэгч нэмэх'}</h3>
     <div class="fg" style="gap:12px">
-      <div class="fgr full"><label>Нэр *</label>
-        <input id="uname" value="${esc(u?.name||'')}" placeholder="Нэр оруулах..."></div>
-      <div class="fgr full"><label>Эрх</label>
-        <select id="urole">
-          ${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${(u?.role||'worker')===k?' selected':''}>${v.icon} ${v.label} — ${v.desc}</option>`).join('')}
+      <div class="fgr full"><label>Нэр *</label><input id="uname" value="${esc(u?.name || '')}" placeholder="Г. Сонинбаяр"></div>
+      <div class="fgr full"><label>Албан тушаал</label><input id="utitle" value="${esc(u?.title || '')}" placeholder="Нярав"></div>
+      <div class="fgr full"><label>Эрхийн төрөл</label>
+        <select id="urole" onchange="const d=ROLE_PERMS[this.value];document.querySelectorAll('.uperm').forEach(c=>{c.checked=!!d[c.value];c.disabled=this.value==='admin'})">
+          ${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${(u?.role || 'storekeeper') === k ? ' selected' : ''}>${v.icon} ${v.label} — ${v.desc}</option>`).join('')}
         </select></div>
-      <div class="fgr full"><label>Нууц үг${u?' (хоосон үлдээвэл хуучинтай адил)':' *'}</label>
-        <input id="upwd" type="password" placeholder="••••••" style="letter-spacing:4px"></div>
+      <div class="fgr full"><label>Эрх</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px">
+        ${Object.entries(PERMS).map(([k, v]) => `<label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0" title="${esc(v[1])}"><input type="checkbox" class="uperm" value="${k}" style="width:auto" ${pr[k] ? 'checked' : ''} ${u?.role === 'admin' ? 'disabled' : ''}> ${v[0]}</label>`).join('')}
+      </div></div>
+      <div class="fgr full"><label>Нууц үг${u ? ' (хоосон бол хуучнаараа)' : ' (зочинд хоосон байж болно)'}</label>
+        <input id="upwd" type="password" placeholder="••••••" style="letter-spacing:4px" autocomplete="new-password"></div>
+      ${u ? `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="uactive" style="width:auto" ${u.active !== false ? 'checked' : ''}> Идэвхтэй (нэвтрэх боломжтой)</label>` : ''}
     </div>
-    <div class="mact">
-      <button class="btn bp" onclick="doSaveUser(${uid||'null'})">💾 Хадгалах</button>
-      <button class="btn bd" onclick="closeM()">Болих</button>
-    </div>
+    <div class="mact"><button class="btn bp" onclick="doSaveUser(${uid || 'null'})">💾 Хадгалах</button><button class="btn bd" onclick="closeM()">Болих</button></div>
   </div>`;
   document.body.appendChild(ov);
   document.getElementById('uname')?.focus();
 }
-
 function doSaveUser(uid) {
   const name = document.getElementById('uname')?.value.trim();
+  const title = document.getElementById('utitle')?.value.trim();
   const role = document.getElementById('urole')?.value;
-  const pwd  = document.getElementById('upwd')?.value;
+  const pwd = document.getElementById('upwd')?.value || '';
   if (!name) { alert('Нэр оруулна уу!'); return; }
-  if (!uid && !pwd) { alert('Нууц үг оруулна уу!'); return; }
+  if (!uid && !pwd && role !== 'guest') { alert('Нууц үг оруулна уу!'); return; }
+  const perms = {}; document.querySelectorAll('.uperm').forEach(c => perms[c.value] = c.checked ? 1 : 0);
+  const active = document.getElementById('uactive') ? document.getElementById('uactive').checked : true;
   if (uid) {
-    users = users.map(u => u.id === uid ? Object.assign({}, u, {name, role, pwd: pwd || u.pwd}) : u);
+    const u = users.find(x => x.id === uid);
+    if (u.role === 'admin' && role !== 'admin' && users.filter(x => x.role === 'admin' && x.active !== false).length < 2) { alert('Дор хаяж нэг админ үлдэх ёстой.'); return; }
+    Object.assign(u, { name, title, role, perms, active, pwd: pwd || u.pwd });
+    if (_currentUser?.id === uid) _currentUser = u;
     toast('Хэрэглэгч шинэчлэгдлээ');
   } else {
-    users.push({id: gid(), name, role, pwd});
+    if (!users.length && role !== 'admin') { alert('Эхний хэрэглэгч админ байх ёстой (та өөрөө).'); return; }
+    const u = { id: gid(), name, title, role, perms, pwd, active: true };
+    users.push(u);
+    if (users.length === 1) { _currentUser = u; try { localStorage.setItem('ag_session_v3', String(u.id)); } catch (e) {} }
     toast('Хэрэглэгч нэмэгдлээ');
   }
-  save_all(); closeM(); rUsers();
+  save_all(); closeM(); render();
 }
-
 function delUser(uid) {
-  if (!confirm('Устгах уу?')) return;
-  users = users.filter(u => u.id !== uid);
+  const u = users.find(x => x.id === uid); if (!u) return;
+  if (u.role === 'admin' && users.filter(x => x.role === 'admin').length < 2) { alert('Сүүлийн админыг устгах боломжгүй.'); return; }
+  if (!confirm(`«${u.name}» хэрэглэгчийг устгах уу?`)) return;
+  users = users.filter(x => x.id !== uid);
   if (_currentUser?.id === uid) { _currentUser = null; _adminAuth = false; }
-  save_all(); toast('Устгагдлаа', true); rUsers();
+  save_all(); toast('Устгагдлаа', true); render();
+}
+// Багийн хэрэглэгчдийг нэг дор үүсгэх
+const TEAM = [
+  { name: 'Х. Очирбат', title: 'Ахлах инженер', role: 'admin' },
+  { name: 'Г. Сонинбаатар', title: 'Нярав', role: 'storekeeper' },
+  { name: 'С. Мөнхжаргал', title: 'Үйлдвэрийн менежер', role: 'manager' },
+  { name: 'Зочин', title: 'Бусад хэрэглэгч', role: 'guest' },
+];
+function openTeamSetup() {
+  const rows = TEAM.filter(t => !users.some(u => u.name === t.name));
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:620px"><h3>⚡ Багийн хэрэглэгчид</h3>
+    <div style="font-size:12px;color:var(--mu);margin-bottom:12px">Нэр, албан тушаалыг засаж болно. Хүн бүрт нууц үг өгнө (зочинд хоосон бол нууц үггүй нэвтэрнэ). Хадгалсны дараа та админаар нэвтэрсэн байна.</div>
+    <div style="display:grid;grid-template-columns:1.3fr 1.3fr 1fr 1fr;gap:6px;margin-bottom:6px">${['Нэр', 'Албан тушаал', 'Эрх', 'Нууц үг'].map(h => `<div class="pr-head">${h}</div>`).join('')}</div>
+    ${rows.map((t, i) => `<div class="tmrow" style="display:grid;grid-template-columns:1.3fr 1.3fr 1fr 1fr;gap:6px;margin-bottom:6px;align-items:center">
+      <input class="tn" value="${esc(t.name)}"><input class="tt" value="${esc(t.title)}">
+      <select class="tr">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${k === t.role ? ' selected' : ''}>${v.icon} ${v.label}</option>`).join('')}</select>
+      <input class="tp" type="password" autocomplete="new-password" placeholder="${t.role === 'guest' ? 'хоосон байж болно' : 'нууц үг *'}" style="letter-spacing:3px"></div>`).join('')}
+    <div class="mact"><button class="btn bp" onclick="doTeamSetup()">💾 Хадгалах</button><button class="btn bd" onclick="closeM()">Болих</button></div></div>`;
+  document.body.appendChild(ov);
+}
+function doTeamSetup() {
+  const list = [...document.querySelectorAll('.tmrow')].map(r => ({ name: r.querySelector('.tn').value.trim(), title: r.querySelector('.tt').value.trim(), role: r.querySelector('.tr').value, pwd: r.querySelector('.tp').value })).filter(x => x.name);
+  const miss = list.find(x => x.role !== 'guest' && !x.pwd);
+  if (miss) { alert(`«${miss.name}»-д нууц үг өгнө үү.`); return; }
+  if (!users.some(u => u.role === 'admin') && !list.some(x => x.role === 'admin')) { alert('Нэг хүн админ байх ёстой.'); return; }
+  list.forEach(x => users.push(Object.assign({ id: gid() + Math.floor(Math.random() * 1000), perms: {}, active: true }, x)));
+  if (!_currentUser) { const a = users.find(u => u.role === 'admin'); _currentUser = a; try { localStorage.setItem('ag_session_v3', String(a.id)); } catch (e) {} }
+  save_all(); closeM(); toast(list.length + ' хэрэглэгч нэмэгдлээ — та админаар нэвтэрсэн байна'); render();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -4880,7 +5037,7 @@ function doSaveLogDate(id) {
   toast('Огноо шинэчлэгдлээ');
   closeM();
   // Re-render whichever page is active
-  if (view === 'hist') { rHist(); }
+  if (view === 'hist') { filterHist(); }
   else { render(); }
 }
 
@@ -4915,7 +5072,7 @@ function doSaveLogNote(id) {
   save_all();
   toast('Тайлбар хадгалагдлаа');
   closeM();
-  if (view === 'hist') { rHist(); } else { render(); }
+  if (view === 'hist') { filterHist(); } else { render(); }
 }
 
 // ═══════════════════════════════════════════════════════
@@ -7133,6 +7290,7 @@ function restoreAct(id) {
   await loadFromServer();
   // Жишээ өгөгдөл (Двутавр, Квадрат...) болон устгасан барааг дахин гаргахгүй
   if (!SERVER_MODE || _loadOk) purgeDemo(true);
+  installGuards();
   render();
 })();
 
