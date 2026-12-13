@@ -63,7 +63,7 @@ function localUrl() { return `http://127.0.0.1:${port}/agulah.html`; }
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 900, minHeight: 600,
-    title: 'Агуулах — КЭЙ ЭЙЧ ИНТЕРНЭШНЬЛ ХХК',
+    title: 'KH Stock — КЭЙ ЭЙЧ ИНТЕРНЭШНЬЛ ХХК',
     icon: path.join(__dirname, 'build', 'icon.png'),
     show: false,
     backgroundColor: '#f3f2fa',

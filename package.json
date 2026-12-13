@@ -1,7 +1,7 @@
 {
   "name": "agulah",
   "productName": "Агуулах",
-  "version": "2.2.4",
+  "version": "2.3.0",
   "description": "КЭЙ ЭЙЧ ИНТЕРНЭШНЬЛ ХХК — Агуулахын удирдлага",
   "author": "Kh International",
   "main": "main.js",
@@ -52,8 +52,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Агуулах",
-      "artifactName": "Agulah-Setup-${version}.${ext}",
+      "shortcutName": "KH Stock",
+      "artifactName": "KH-Stock-Setup-${version}.${ext}",
       "installerLanguages": [
         "en_US"
       ],
