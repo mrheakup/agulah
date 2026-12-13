@@ -2660,14 +2660,14 @@ function rAct() {
   document.getElementById('content').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap">
       <div style="font-size:13px;color:var(--mu)">${acts.length} акт · маягт № <b>${esc(isoCfg('act').code||'—')}</b></div>
-      <div style="display:flex;gap:6px"><button class="btn bd" onclick="openIsoCfg('act')">⚙ Маягтын тохиргоо</button><button class="btn bp" onclick="openActForm()">+ Шинэ акт үүсгэх</button></div>
+      <div style="display:flex;gap:6px">${actNeedsRenum() ? '<button class="btn bg" onclick="openActRenum()">🔢 Хуучин актуудыг дугаарлах</button>' : ''}<button class="btn bd" onclick="openIsoCfg('act')">⚙ Маягтын тохиргоо</button><button class="btn bp" onclick="openActForm()">+ Шинэ акт үүсгэх</button></div>
     </div>
     ${acts.length===0?`<div class="card"><div class="empty"><div class="ei">📄</div>Акт байхгүй байна</div></div>`
     : acts.map(a=>`
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap">
           <div>
-            <span style="font-size:15px;font-weight:700">📄 ${esc(a.no)}</span>
+            <span style="font-size:15px;font-weight:700">📄 ${esc(a.no)}</span>${a.oldNo ? `<span style="font-size:11px;color:var(--mu);margin-left:6px">хуучин № ${esc(a.oldNo)}</span>` : ''}
             <span class="badge" style="background:#f3e8ff;color:#7c3aed;margin-left:8px">${esc(a.type)}</span>
             ${a.decision?`<span class="badge" style="background:var(--or-soft);color:var(--or);margin-left:4px">${esc(a.decision)}</span>`:''}
             <div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(a.date)} ${a.jobNo?'· Ажил: '+esc(a.jobNo):''} ${a.assetNo?'· Хөрөнгө: <b>'+esc(a.assetNo)+'</b>':''} ${a.dmgNo?'· Эвдрэл: '+esc(a.dmgNo):''}</div>
@@ -2714,7 +2714,7 @@ const ACT_DEC = ['Устгах', 'Худалдах', 'Шилжүүлэх'];
 
 // Акт үүсгэх / засах — нэг маягт. preset: эвдрэлийн тайлангаас ирсэн утгууд
 function openActForm(preset, editId) {
-  const a = Object.assign({ no: isoNextNo('act', acts, 'АКТ-' + new Date().getFullYear() + '-' + String(acts.length + 1).padStart(3, '0')),
+  const a = Object.assign({ no: isoNextNo('act', allActs(), 'АКТ-' + new Date().getFullYear() + '-' + String(acts.length + 1).padStart(3, '0')),
     type: ACT_TYPES[0], date: todayISO(), lines: [] }, preset || {});
   const isEdit = !!editId;
   const liveAssets = assets.filter(x => x.status !== 'disposed' || x.no === a.assetNo);
@@ -2938,6 +2938,37 @@ function isoNextNo(k, list, fallback) {
   const n = list.reduce((mx, x) => String(x.no || '').startsWith(pre) ? Math.max(mx, parseInt(String(x.no).slice(pre.length)) || 0) : mx, parseInt(c.last) || 0);
   return pre + String(n + 1).padStart(2, '0');
 }
+const allActs = () => [...acts, ...((archive && archive.acts) || [])];
+// Хуучин актуудыг огнооны дарааллаар ISO9001-KH-БМ-063-01, -02 ... гэж дахин дугаарлах
+function actRenumPlan() {
+  const code = isoCfg('act').code; if (!code) return null;
+  const list = allActs().slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (+a.id || 0) - (+b.id || 0));
+  const w = Math.max(2, String(list.length).length);
+  return list.map((a, i) => ({ a, from: a.no || '', to: code + '-' + String(i + 1).padStart(w, '0') }));
+}
+const actNeedsRenum = () => { const c = isoCfg('act').code; return !!c && allActs().some(a => !String(a.no || '').startsWith(c + '-')); };
+function openActRenum() {
+  const plan = actRenumPlan(); if (!plan || !plan.length) { toast('Дугаарлах акт алга', true); return; }
+  const ch = plan.filter(x => x.from !== x.to).length;
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:620px;max-height:88vh;overflow-y:auto"><h3>🔢 Актуудыг ISO дугаараар дугаарлах</h3>
+    <div style="font-size:13px;margin-bottom:10px">Нийт <b>${plan.length}</b> акт (архивтай нь) огноогоор эрэмбэлэгдэж <b>${esc(plan[0].to)}</b> — <b>${esc(plan[plan.length - 1].to)}</b> болно. ${ch} актын дугаар өөрчлөгдөнө. Хуучин дугаар нь «хуучин №» болж хадгалагдана. Дараагийн шинэ акт <b>${esc(isoCfg('act').code)}-${String(plan.length + 1).padStart(2, '0')}</b> болно.</div>
+    <table><thead><tr><th>Огноо</th><th>Хуучин дугаар</th><th>Шинэ дугаар</th><th>Төрөл</th></tr></thead><tbody>
+    ${plan.map(x => `<tr${x.from === x.to ? ' style="opacity:.5"' : ''}><td>${esc(x.a.date || '')}</td><td>${esc(x.from)}</td><td style="font-weight:700">${esc(x.to)}</td><td style="font-size:12px;color:var(--mu)">${esc(x.a.type || '')}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="mact"><button class="btn bp" onclick="doActRenum()">🔢 Дугаарлах</button><button class="btn bd" onclick="closeM()">Дараа</button></div></div>`;
+  document.body.appendChild(ov);
+}
+function doActRenum() {
+  const plan = actRenumPlan(); if (!plan) return;
+  const map = {};
+  plan.forEach(x => { if (x.from !== x.to) { if (!x.a.oldNo) x.a.oldNo = x.from; map[x.from] = x.to; x.a.no = x.to; } });
+  justs.forEach(j => { if (j.ref && map[j.ref]) j.ref = map[j.ref]; });
+  company.iso = company.iso || {}; company.iso.act = Object.assign({}, company.iso.act || {}, { last: '' });
+  company.actRenumDone = true;
+  save_all(); closeM(); toast(Object.keys(map).length + ' акт дахин дугаарлагдлаа'); render();
+}
+setTimeout(() => { if (!company.actRenumDone && actNeedsRenum() && !document.querySelector('.mov') && (!SERVER_MODE || _loadOk)) openActRenum(); }, 2500);
 // v2.2.0-ийн «93-аас үргэлжлүүлэх» тохиргоог цуцалж -01-ээс эхлүүлнэ
 setTimeout(() => { const a = company.iso && company.iso.act; if (a && a.last === '93' && !company.isoNo01) { a.last = ''; company.isoNo01 = true; save_all(); } }, 1600);
 // Мэдээллийн хүснэгт: [нэр, утга, нэр2, утга2] эсвэл [нэр, утга] (бүтэн мөр)
@@ -3033,7 +3064,7 @@ function saveIsoCfg(k) {
   company.iso[k] = o; company.isoCo = document.getElementById('iso_co').value.trim(); company.isoFoot = document.getElementById('iso_foot').value.trim();
   save_all(); toast('Маягтын тохиргоо хадгалагдлаа'); closeM(); render();
 }
-function isoPreview(k) { saveIsoCfg(k); isoPrint(k, { no: isoNextNo(k, k === 'act' ? acts : k === 'dmg' ? damages : justs, '—'), body: '<h2>Жишээ хэсэг</h2>' + isoKV([['Талбар', 'Утга', 'Огноо', todayISO()], ['Тайлбар', 'Энд баримтын агуулга гарна.']]) }); }
+function isoPreview(k) { saveIsoCfg(k); isoPrint(k, { no: isoNextNo(k, k === 'act' ? allActs() : k === 'dmg' ? damages : justs, '—'), body: '<h2>Жишээ хэсэг</h2>' + isoKV([['Талбар', 'Утга', 'Огноо', todayISO()], ['Тайлбар', 'Энд баримтын агуулга гарна.']]) }); }
 
 // ═══════════════════════════════════════════════════════
 // 🔎 АЖЛЫН ДУГААР АВТОМАТААР САНАЛ БОЛГОХ
