@@ -145,6 +145,11 @@ input[type=checkbox]{accent-color:var(--ac)}
 .kpi .kpi-s{min-height:18px}
 .bnr{padding:9px 28px;align-items:center;gap:12px;font-size:13px;border-bottom:1px solid var(--br)}
 .bnr-warn{background:var(--or-soft);color:#9a3412}
+.acbox{position:absolute;left:0;right:0;top:100%;z-index:60;margin-top:3px;background:var(--wh);border:1px solid var(--br2);border-radius:12px;box-shadow:0 12px 30px rgba(20,16,60,.18);max-height:290px;overflow:auto;display:none;padding:4px}
+.acbox .ach{font-size:10.5px;color:var(--mu);padding:4px 10px 2px;text-transform:uppercase;letter-spacing:.04em}
+.acbox .aci{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.acbox .aci span{color:var(--tx,inherit);opacity:.85}.acbox .aci small{width:100%;color:var(--mu);font-size:11px}
+.acbox .aci.on,.acbox .aci:hover{background:var(--s3)}.acbox mark{background:rgba(249,115,22,.28);color:inherit;border-radius:3px;padding:0 1px}
 .bnr-info{background:var(--ac-soft);color:var(--ac-tx)}
 :root[data-theme="dark"] .bnr-warn{color:#fdba74}
 .bnr-x{margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;color:inherit;opacity:.7}
@@ -262,6 +267,7 @@ qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];</script>
   <div class="nav"    id="nav-hist"    onclick="go('hist')">🕐 Гүйлгээний түүх</div>
   <div class="nav-sec">Баримт бичиг</div>
   <div class="nav"    id="nav-purchase" onclick="go('purchase')">🛒 Худалдан авалт</div>
+  <div class="nav"    id="nav-just"    onclick="go('just')">📝 Худалдан авах үндэслэл</div>
   <div class="nav"    id="nav-act"     onclick="go('act')">📄 Элэгдэл/Акт</div>
   <div class="nav"    id="nav-damage"  onclick="go('damage')">&#9888; Эвдрэлийн тайлан</div>
   <div class="nav-sec">Хөрөнгө</div>
@@ -360,6 +366,7 @@ const K = {
   counts:   'ag_counts_v3',
   assets:   'ag_assets_v3',
   issues:   'ag_issues_v3',
+  justs:    'ag_justs_v3',
   users:    'ag_users_v3',
   suppliers:'ag_suppliers_v3',
   budgets:  'ag_budgets_v3',
@@ -404,6 +411,7 @@ async function loadFromServer() {
     if (Array.isArray(d.counts)) counts = d.counts;
     if (Array.isArray(d.assets)) assets = d.assets;
     if (Array.isArray(d.issues)) issues = d.issues;
+    if (Array.isArray(d.justs))  justs  = d.justs;
     if (d.cats     && d.cats.length)     cats     = d.cats;
     if (d.units    && d.units.length)    units    = d.units;
     if (d.company)   company   = d.company;
@@ -451,11 +459,11 @@ function applyFullData(d) {
   if (d.items) items = d.items; if (d.txlog) txlog = d.txlog; if (d.purchase) purchase = d.purchase; if (d.acts) acts = d.acts;
   if (d.damages) damages = d.damages; if (d.cats) cats = d.cats; if (d.units) units = d.units; if (d.company) company = d.company;
   if (d.suppliers) suppliers = d.suppliers; if (d.budgets) budgets = d.budgets; if (d.users) users = d.users; if (d.archive) archive = d.archive;
-  if (Array.isArray(d.loans)) loans = d.loans; if (Array.isArray(d.counts)) counts = d.counts; if (Array.isArray(d.assets)) assets = d.assets; if (Array.isArray(d.issues)) issues = d.issues;
+  if (Array.isArray(d.loans)) loans = d.loans; if (Array.isArray(d.counts)) counts = d.counts; if (Array.isArray(d.assets)) assets = d.assets; if (Array.isArray(d.issues)) issues = d.issues; if (Array.isArray(d.justs)) justs = d.justs;
 }
 
 function _payload() {
-  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, issues, _rev: _srvRev };
+  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, issues, justs, _rev: _srvRev };
 }
 
 function saveBanner(msg) {
@@ -531,7 +539,8 @@ window.__flushSave = async () => {
 // ═══════════════════════════════════════════════════════
 const DEF_CATS  = ["Гагнуурын материал","Тастагч & Ир","Боолт & Холбогч","Гар багаж","Хамгаалах хэрэгсэл","Нөөц эд анги","Түүхий эд материал","Бусад"];
 const DEF_UNITS = ["ширхэг","кг","метр","хайрцаг","уут","иж бүрдэл","литр","рол","хос","тн","м²","тавцан"];
-const DEF_ITEMS = [
+// Анхны хувилбарын жишээ бараа — зөвхөн танихад (цэвэрлэхэд) ашиглана, шинээр нэмэгдэхгүй
+const DEMO_ITEMS = [
   {id:1,  name:"Гагнуурын электрод E6013 Ø2.5", sku:"EL-001",cat:"Гагнуурын материал",   qty:45, unit:"кг",    price:12000,minQty:10,loc:"A-1",note:"",spec:"",image:""},
   {id:2,  name:"Гагнуурын электрод E6013 Ø3.2", sku:"EL-002",cat:"Гагнуурын материал",   qty:8,  unit:"кг",    price:12000,minQty:10,loc:"A-1",note:"",spec:"",image:""},
   {id:3,  name:"Гагнуурын утас MIG Ø0.8",       sku:"EL-003",cat:"Гагнуурын материал",   qty:6,  unit:"рол",   price:45000,minQty:3, loc:"A-2",note:"",spec:"",image:""},
@@ -585,6 +594,8 @@ const DEF_ITEMS = [
   {id:136,name:"Хоолой Ø76×4",                  sku:"PP-076",cat:"Түүхий эд материал",   qty:0,  unit:"метр",  price:0,minQty:3,loc:"F-7",note:"",spec:"Ø76×4мм, L=6м, ГОСТ 10704",image:""},
   {id:137,name:"Хоолой дөрвөлжин 40×40×2",      sku:"PQ-040",cat:"Түүхий эд материал",   qty:0,  unit:"метр",  price:0,minQty:3,loc:"F-7",note:"",spec:"40×40×2мм, L=6м, ГОСТ 8645",image:""},
 ];
+const DEF_ITEMS = [];
+const DEMO_QTY = {1:38,2:15,3:5,4:30,5:18,6:2,7:220,8:95,9:310,10:40,11:4,12:7,13:3,14:5,101:24.5,102:18,103:12,104:8,105:6,106:3,107:1.5,108:0,109:0,110:48,111:36,112:30,113:24,114:18,115:12,116:6,117:36,118:24,119:18,120:12,121:12,122:6,123:0,124:24,125:18,126:12,127:6,128:60,129:48,130:36,131:24,132:18,133:36,134:24,135:30,136:18,137:24};
 
 // ═══════════════════════════════════════════════════════
 // STATE
@@ -594,6 +605,7 @@ let loans     = ls_get(K.loans,     []);   // багаж олголт
 let counts    = ls_get(K.counts,    []);   // тооллого
 let assets    = ls_get(K.assets,    []);   // үндсэн хөрөнгө
 let issues    = ls_get(K.issues,    []);   // ажилтны олголтын баримт
+let justs     = ls_get(K.justs,     []);   // худалдан авах үндэслэл
 let suppliers = ls_get(K.suppliers, []);
 let budgets   = ls_get(K.budgets,   []);
 let archive   = ls_get(K.archive,   {items:[],purchase:[],acts:[],damages:[]});
@@ -640,6 +652,7 @@ function save_all() {
     ls_set(K.counts,   counts);
     ls_set(K.assets,   assets);
     ls_set(K.issues,   issues);
+    ls_set(K.justs,    justs);
     ls_set(K.suppliers, suppliers);
     ls_set(K.budgets,   budgets);
     ls_set(K.archive,   archive);
@@ -776,7 +789,7 @@ const titles = {
   dash:'Хяналтын самбар', items:'Бараанууд', use:'Ажлын зарлага',
   joblist:'Ажлын файл жагсаалт',
   hist:'Гүйлгээний түүх', purchase:'Худалдан авалтын хүсэлт',
-  act:'Элэгдэл / Акт', damage:'Эвдрэлийн тайлан', report:'Тайлан & Дүн шинжилгээ',
+  act:'Элэгдэл / Акт — хөрөнгө актлах', damage:'Эвдрэлийн тайлан', just:'Худалдан авах үндэслэл', report:'Тайлан & Дүн шинжилгээ',
   suppliers:'Нийлүүлэгчид', archive:'Архив', emps:'Ажилтны олголт — ХХХ, хэрэгсэл хүлээлгэн өгөх',
   assets:'Үндсэн хөрөнгийн бүртгэл', usage:'Зарлагын шинжилгээ', kitchen:'🍲 Галтогоо — хүнсний материал', stockrep:'Барааны тайлан (хөдөлгөөн)', fast:'Өргөн хэрэглээний бараа', tools:'Багаж олгох / буцаах', count:'Тооллого', reorder:'Захиалгын санал ба таамаг',
   users:'Хэрэглэгч & Эрхийн удирдлага', cats:'Ангилал & Нэгж тохиргоо', backup:'Нөөцлөлт & Өгөгдөл'
@@ -840,7 +853,7 @@ function render() {
       si.innerHTML = '<span style="color:#f59e0b">● Локал горим</span>';
     }
   }
-  const fn = {dash:rDash, items:()=>{ if(_wh!=='main'){_wh='main';catF='Бүгд';} rItems(); }, kitchen:()=>{ if(_wh!=='kitchen'){_wh='kitchen';catF='Бүгд';} rItems(); }, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets, usage:rUsage, stockrep:rStockRep, fast:rFast};
+  const fn = {dash:rDash, items:()=>{ if(_wh!=='main'){_wh='main';catF='Бүгд';} rItems(); }, kitchen:()=>{ if(_wh!=='kitchen'){_wh='kitchen';catF='Бүгд';} rItems(); }, use:rUse, joblist:rJobList, hist:rHist, purchase:rPurchase, act:rAct, just:rJust, cats:rCats, backup:rBackup, damage:rDamage, report:rReport, suppliers:rSuppliers, users:rUsers, archive:rArchive, emps:rEmps, tools:rTools, count:rCount, reorder:rReorder, assets:rAssets, usage:rUsage, stockrep:rStockRep, fast:rFast};
   updateSbLogo();
   checkLowStockNotif();
   if(fn[view]) fn[view]();
@@ -1353,6 +1366,7 @@ async function shrinkAllImages() {
     for (const it of (archive.items || [])) await fix(it, 'image');
     for (const a of acts) if (Array.isArray(a.images)) for (let i = 0; i < a.images.length; i++) await fix(a.images, i);
     for (const d of damages) if (Array.isArray(d.images)) for (let i = 0; i < d.images.length; i++) await fix(d.images, i);
+    for (const d of justs) if (Array.isArray(d.images)) for (let i = 0; i < d.images.length; i++) await fix(d.images, i);
     await fix(company, 'logo');
   } finally { _imgFixing = false; }
   if (n) { save_all(); toast(`🗜 ${n} зургийг багасгалаа (${(before / 1048576).toFixed(1)} MB → ${(after / 1048576).toFixed(1)} MB)`); }
@@ -1548,6 +1562,7 @@ function askDel(id) {
 function doDel(id) {
   const it=items.find(i=>i.id===id);
   items=items.filter(i=>i.id!==id);
+  tombstone(id);
   addLog('Устгасан',it.name,it.qty,it.unit);
   save_all(); toast(`"${it.name}" устгагдлаа`,true); closeM(); render();
 }
@@ -2081,8 +2096,8 @@ function openUseForm() {
   ov.innerHTML=`<div class="modal" style="width:540px">
     <h3>🔧 Ажлын зарлага бүртгэх</h3>
     <div class="fg">
-      <div class="fgr full"><label>Ажлын дугаар *</label><input id="uj" placeholder="АЖ-2024-001 / ЗАС-001 ..."></div>
-      <div class="fgr full"><label>Ажлын тайлбар</label><input id="udesc" placeholder="Ажлын тайлбар..."></div>
+      <div class="fgr full"><label>Ажлын дугаар * <span style="font-weight:400;color:var(--mu)">— эхний үсгийг бичихэд өмнөх ажлууд гарна</span></label><input id="uj" placeholder="АЖ-2024-001 / ЗАС-001 ..."></div>
+      <div class="fgr full"><label>Ажлын тайлбар</label><input id="udesc" placeholder="Ажлын тайлбар... (тайлбараар хайж болно)"></div>
       <div class="fgr full"><label>👷 Хүлээн авагч (хэн авсан) <span style="font-weight:400;color:var(--mu)">— ${recvReqCats().length?'«'+recvReqCats().map(esc).join('», «')+'» ангилалд заавал':'заавал биш'}</span></label><input id="urecv" list="emp-dl" autocomplete="off" placeholder="Ажилтны нэр">${empDatalist()}</div>
       <div class="fgr"><label>📅 Бүртгэх огноо</label><input id="udate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
     </div>
@@ -2096,6 +2111,8 @@ function openUseForm() {
   </div>`;
   document.body.appendChild(ov);
   addULine();
+  jobAC('uj', 'udesc');
+  setTimeout(() => document.getElementById('uj')?.focus(), 50);
 }
 
 let uLineCount=0;
@@ -2511,6 +2528,7 @@ function doSavePR() {
   });
   if(!lines.length){alert('Хамгийн багадаа 1 мөр нэмнэ үү!');return;}
   purchase.unshift({id:gid(), no, note, date:today(), status:'pending', lines});
+  if (window._prFromJust) { const j = justs.find(x => x.id === window._prFromJust); if (j) j.prNo = no; window._prFromJust = null; }
   save_all(); toast('Хүсэлт хадгалагдлаа'); closeM(); rPurchase();
 }
 
@@ -2638,10 +2656,11 @@ function printPR(id) {
 // ACT — Элэгдэл / Данснаас хасах акт
 // ═══════════════════════════════════════════════════════
 function rAct() {
+  const tot = a => (a.lines||[]).reduce((s,l)=>s+(l.qty||0)*(l.price||0),0);
   document.getElementById('content').innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-size:13px;color:var(--mu)">${acts.length} акт</div>
-      <button class="btn bp" onclick="openActForm()">+ Шинэ акт үүсгэх</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px;color:var(--mu)">${acts.length} акт · маягт № <b>${esc(isoCfg('act').code||'—')}</b></div>
+      <div style="display:flex;gap:6px"><button class="btn bd" onclick="openIsoCfg('act')">⚙ Маягтын тохиргоо</button><button class="btn bp" onclick="openActForm()">+ Шинэ акт үүсгэх</button></div>
     </div>
     ${acts.length===0?`<div class="card"><div class="empty"><div class="ei">📄</div>Акт байхгүй байна</div></div>`
     : acts.map(a=>`
@@ -2650,7 +2669,8 @@ function rAct() {
           <div>
             <span style="font-size:15px;font-weight:700">📄 ${esc(a.no)}</span>
             <span class="badge" style="background:#f3e8ff;color:#7c3aed;margin-left:8px">${esc(a.type)}</span>
-            <div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(a.date)} ${a.jobNo?'· Ажил: '+esc(a.jobNo):''}</div>
+            ${a.decision?`<span class="badge" style="background:var(--or-soft);color:var(--or);margin-left:4px">${esc(a.decision)}</span>`:''}
+            <div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(a.date)} ${a.jobNo?'· Ажил: '+esc(a.jobNo):''} ${a.assetNo?'· Хөрөнгө: <b>'+esc(a.assetNo)+'</b>':''} ${a.dmgNo?'· Эвдрэл: '+esc(a.dmgNo):''}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <label class="btn bd bsm" style="cursor:pointer" title="Зураг нэмэх">
@@ -2663,25 +2683,24 @@ function rAct() {
             <button class="btn br2 bsm" onclick="delAct(${a.id})">🗑</button>
           </div>
         </div>
+        ${a.assetName?`<div style="font-size:13px;margin-bottom:8px">🏭 <b>${esc(a.assetName)}</b> · Анхны өртөг ${fmt(a.cost||0)}${a.book!=null&&a.book!==''?' · Үлдэгдэл өртөг '+fmt(a.book):''}</div>`:''}
         <table><thead><tr><th>Бараа</th><th>Тоо</th><th>Нэгж</th><th>Үнэ</th><th>Нийт</th><th>Шалтгаан</th></tr></thead>
         <tbody>${(a.lines||[]).map(l=>`<tr>
-          <td style="font-weight:600">${esc(l.name)}</td><td>${l.qty}</td><td>${esc(l.unit||'')}</td>
+          <td style="font-weight:600">${esc(l.name)}${l.itemId?'':' <span style="font-size:10px;color:var(--mu)">(агуулахаас хасаагүй)</span>'}</td><td>${l.qty}</td><td>${esc(l.unit||'')}</td>
           <td>${Number(l.price||0).toLocaleString()}₮</td>
           <td style="font-weight:600">${fmt((l.qty||0)*(l.price||0))}</td>
           <td style="font-size:12px;color:var(--mu)">${esc(l.reason||'')}</td>
         </tr>`).join('')}</tbody></table>
-        <div style="text-align:right;margin-top:8px;font-weight:700;font-size:14px">
-          Нийт дүн: ${fmt((a.lines||[]).reduce((s,l)=>s+(l.qty||0)*(l.price||0),0))}
-        </div>
-        ${a.note?`<div style="margin-top:8px;font-size:13px;color:var(--mu)">Тайлбар: ${esc(a.note)}</div>`:''}
+        <div style="text-align:right;margin-top:8px;font-weight:700;font-size:14px">Нийт дүн: ${fmt(tot(a))}</div>
+        ${a.note?`<div style="margin-top:8px;font-size:13px;color:var(--mu)"><b>Актлах шалтгаан:</b> ${esc(a.note)}</div>`:''}
+        ${a.cause?`<div style="margin-top:4px;font-size:13px;color:var(--mu)"><b>Эвдрэлийн шалтгаан:</b> ${esc(a.cause)}</div>`:''}
         ${(a.images||[]).length>0?`
           <div style="margin-top:14px">
-            <div style="font-size:12px;font-weight:700;color:#44403c;margin-bottom:8px">📷 Зургууд (${a.images.length})</div>
+            <div style="font-size:12px;font-weight:700;margin-bottom:8px">📷 Зургууд (${a.images.length})</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               ${a.images.map((img,ii)=>`
                 <div style="position:relative">
-                  <img src="${img}" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--br);cursor:pointer"
-                    onclick="viewImg('${img}')" title="Томруулж харах">
+                  <img src="${img}" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--br);cursor:pointer" onclick="viewImg(this.src)" title="Томруулж харах">
                   <button onclick="removeActImg(${a.id},${ii})"
                     style="position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:99px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center">✕</button>
                 </div>`).join('')}
@@ -2690,96 +2709,140 @@ function rAct() {
       </div>`).join('')}`;
 }
 
-function openActForm() {
-  const no='АКТ-'+new Date().getFullYear()+'-'+(acts.length+1).toString().padStart(3,'0');
+const ACT_TYPES = ['Хөрөнгө актлах акт', 'Элэгдэл хорогдлын акт', 'Данснаас хасах акт', 'Устгалтын акт', 'Шилжүүлгийн акт'];
+const ACT_DEC = ['Устгах', 'Худалдах', 'Шилжүүлэх'];
+
+// Акт үүсгэх / засах — нэг маягт. preset: эвдрэлийн тайлангаас ирсэн утгууд
+function openActForm(preset, editId) {
+  const a = Object.assign({ no: isoNextNo('act', acts, 'АКТ-' + new Date().getFullYear() + '-' + String(acts.length + 1).padStart(3, '0')),
+    type: ACT_TYPES[0], date: todayISO(), lines: [] }, preset || {});
+  const isEdit = !!editId;
+  const liveAssets = assets.filter(x => x.status !== 'disposed' || x.no === a.assetNo);
   const ov=document.createElement('div'); ov.className='mov';
-  ov.innerHTML=`<div class="modal" style="width:580px">
-    <h3>📄 Акт үүсгэх</h3>
+  ov.innerHTML=`<div class="modal" style="width:680px;max-height:90vh;overflow-y:auto">
+    <h3>${isEdit ? '✏ Акт засах — ' + esc(a.no) : '📄 Акт үүсгэх'}</h3>
     <div class="fg">
-      <div class="fgr"><label>Актын дугаар</label><input id="ano" value="${esc(no)}"></div>
-      <div class="fgr"><label>Төрөл</label>
-        <select id="atype">
-          <option>Элэгдэл хорогдлын акт</option>
-          <option>Данснаас хасах акт</option>
-          <option>Устгалтын акт</option>
-          <option>Шилжүүлгийн акт</option>
-        </select></div>
-      <div class="fgr"><label>Ажлын дугаар (заавал биш)</label><input id="ajno" placeholder="АЖ-2024-001"></div>
-      <div class="fgr"><label>Огноо</label><input id="adate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
-      <div class="fgr"><label>📍 Хаанаас хасах байршил</label>
-        <select id="aloc2" style="background:#fef3c7;font-weight:600">
-          <option value="үйлдвэр">🏭 Үйлдвэрээс (хэрэглэгдсэн/эвдэрсэн)</option>
-          <option value="агуулах">🏪 Агуулахаас</option>
-        </select>
-      </div>
-      <div class="fgr full"><label>Тайлбар</label><input id="anote2" placeholder="Актын тайлбар..."></div>
+      <div class="fgr"><label>Актын дугаар</label><input id="ano" value="${esc(a.no)}"></div>
+      <div class="fgr"><label>Огноо</label><input id="adate" type="date" value="${esc(a.date||'')}" onchange="actAssetPick(true)"></div>
+      <div class="fgr"><label>Төрөл</label><select id="atype">${[...new Set([...ACT_TYPES, a.type])].map(t=>`<option${t===a.type?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Ажлын дугаар (заавал биш)</label><input id="ajno" value="${esc(a.jobNo||'')}" placeholder="АЖ-2024-001"></div>
+      <div class="fgr full"><label>🏭 Үндсэн хөрөнгөөс сонгох (заавал биш)</label>
+        <select id="aasset" onchange="actAssetPick()"><option value="">— Хөрөнгийн бүртгэлээс сонгох —</option>
+        ${liveAssets.map(x=>`<option value="${x.id}"${x.no===a.assetNo?' selected':''}>${esc(x.no)} — ${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Хөрөнгийн нэр, код</label><input id="aaname" value="${esc(a.assetName||'')}" placeholder="Вентиляторын мотор 0,37 кВт, 220V"></div>
+      <div class="fgr"><label>Хөрөнгийн дугаар</label><input id="aano" value="${esc(a.assetNo||'')}" placeholder="КХ-ҮХ-137"></div>
+      <div class="fgr"><label>Анхны өртөг (₮)</label><input id="acost" type="number" min="0" value="${a.cost??''}" placeholder="мөрүүдийн нийлбэр"></div>
+      <div class="fgr"><label>Үлдэгдэл өртөг (₮)</label><input id="abook" type="number" min="0" value="${a.book??''}" placeholder="элэгдлээс бодно"></div>
+      <div class="fgr full"><label>Актлах шалтгаан</label><textarea id="anote2" style="min-height:62px" placeholder="Юунд ашиглагдаж байсан, хэзээ худалдан авсан, яагаад ашиглалтаас гарсан...">${esc(a.note||'')}</textarea></div>
+      <div class="fgr full"><label>Эвдрэлийн шалтгаан</label><textarea id="acause" style="min-height:62px" placeholder="Техникийн шалтгаан...">${esc(a.cause||'')}</textarea></div>
+      <div class="fgr full"><label>Шийдвэр</label><div style="display:flex;gap:16px;padding:6px 0">${ACT_DEC.map(d=>`<label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="adec" value="${d}"${a.decision===d?' checked':''} style="width:auto"> ${d}</label>`).join('')}<label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0;color:var(--mu)"><input type="radio" name="adec" value=""${!a.decision?' checked':''} style="width:auto"> Хоосон үлдээх</label></div></div>
+      ${isEdit ? '' : `<div class="fgr"><label>📍 Агуулахын бараа хасах байршил</label>
+        <select id="aloc2"><option value="үйлдвэр">🏭 Үйлдвэрээс (хэрэглэгдсэн/эвдэрсэн)</option><option value="агуулах">🏪 Агуулахаас</option></select></div>
+      <div class="fgr" style="justify-content:flex-end"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="amark" checked style="width:auto"> Хөрөнгийн бүртгэлд «Актлагдсан» болгох</label></div>`}
     </div>
-    <div style="margin:12px 0 8px;font-size:12px;font-weight:700;color:#44403c">БАРААНЫ ЖАГСААЛТ</div>
-    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:6px;margin-bottom:6px">
-      ${['Барааны нэр','Тоо','Нэгж/Үнэ','Шалтгаан',''].map(h=>`<div class="pr-head">${h}</div>`).join('')}
+    <div style="margin:12px 0 8px;font-size:12px;font-weight:700">АКТЛАХ ХӨРӨНГИЙН ЖАГСААЛТ</div>
+    <div style="display:grid;grid-template-columns:2fr .7fr .8fr 1fr 1.2fr 30px;gap:6px;margin-bottom:6px">
+      ${['Барааны нэр','Тоо','Нэгж','Нэгж үнэ','Шалтгаан',''].map(h=>`<div class="pr-head">${h}</div>`).join('')}
     </div>
     <div id="alines"></div>
     <button class="btn bd bsm" onclick="addALine()" style="margin-top:6px">+ Мөр нэмэх</button>
+    <div style="font-size:11px;color:var(--mu);margin-top:6px">Агуулахын бараа сонговол үлдэгдлээс хасна. «✍ Гараар» мөр (жишээ нь үндсэн хөрөнгө) агуулахаас хасахгүй.${isEdit?' Засварлахад үлдэгдэл өөрчлөгдөхгүй.':''}</div>
     <div class="mact">
-      <button class="btn bp" onclick="doSaveAct()">💾 Хадгалах & Данснаас хасах</button>
+      <button class="btn bp" onclick="doSaveAct(${isEdit ? editId : 'null'})">💾 ${isEdit ? 'Хадгалах' : 'Хадгалах & Данснаас хасах'}</button>
       <button class="btn bd" onclick="closeM()">Болих</button>
     </div>
   </div>`;
   document.body.appendChild(ov);
-  addALine();
+  window._actImgs = a.images || null;
+  jobAC('ajno');
+  if ((a.lines||[]).length) a.lines.forEach(l => addALine(l)); else addALine();
 }
 
-function addALine() {
-  const div=document.createElement('div');
-  div.style.cssText='display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:6px;margin-bottom:6px;align-items:center';
+function addALine(l) {
+  l = l || {};
+  const it = l.itemId ? items.find(i => i.id === l.itemId) : (l.name ? null : undefined);
+  const manual = l.name && !it;
+  const div=document.createElement('div'); div.className='arow';
+  div.style.cssText='display:grid;grid-template-columns:2fr .7fr .8fr 1fr 1.2fr 30px;gap:6px;margin-bottom:6px;align-items:center';
   div.innerHTML=`
-    <select class="aitem" onchange="aFillPrice(this)" style="width:100%">
+    <div><select class="aitem" onchange="aFillPrice(this)" style="width:100%${manual?';display:none':''}">
       <option value="">-- Бараа --</option>
-      ${items.map(i=>`<option value="${i.id}" data-price="${i.price}" data-unit="${esc(i.unit)}">${esc(i.name)} (${i.qty}${esc(i.unit)})</option>`).join('')}
-    </select>
-    <input type="number" placeholder="Тоо" min="0" step="any" style="width:100%">
-    <input type="number" placeholder="Үнэ" min="0" style="width:100%">
-    <input placeholder="Шалтгаан" style="width:100%">
-    <button class="btn br2 bic" onclick="this.closest('div').remove()">✕</button>`;
+      <option value="__m"${manual?' selected':''}>✍ Гараар оруулах (агуулахаас хасахгүй)</option>
+      ${items.filter(i=>!isKitchen(i)).map(i=>`<option value="${i.id}" data-price="${i.price}" data-unit="${esc(i.unit)}"${it&&it.id===i.id?' selected':''}>${esc(i.name)} (${i.qty}${esc(i.unit)})</option>`).join('')}
+    </select><input class="amn" placeholder="Нэр (гараар)" value="${esc(manual?l.name:'')}" style="width:100%${manual?'':';display:none'}"></div>
+    <input class="aqty" type="number" placeholder="Тоо" min="0" step="any" value="${l.qty??''}">
+    <input class="aun" placeholder="Нэгж" value="${esc(l.unit||(it?it.unit:''))}">
+    <input class="apr" type="number" placeholder="Үнэ" min="0" value="${l.price??''}">
+    <input class="ars" placeholder="Шалтгаан" value="${esc(l.reason||'')}">
+    <button class="btn br2 bic" onclick="this.closest('.arow').remove()">✕</button>`;
   document.getElementById('alines').appendChild(div);
+  return div;
 }
 
 function aFillPrice(sel) {
-  const opt=sel.options[sel.selectedIndex];
-  const row=sel.closest('div');
-  const inputs=row.querySelectorAll('input');
-  if(inputs[1]) inputs[1].value=opt.dataset.price||'';
+  const row = sel.closest('.arow'), opt = sel.options[sel.selectedIndex];
+  if (sel.value === '__m') { sel.style.display = 'none'; const m = row.querySelector('.amn'); m.style.display = ''; m.focus(); if (!row.querySelector('.aun').value) row.querySelector('.aun').value = 'ширхэг'; return; }
+  row.querySelector('.apr').value = opt.dataset.price || '';
+  row.querySelector('.aun').value = opt.dataset.unit || '';
 }
 
-function doSaveAct() {
-  const no=document.getElementById('ano').value.trim();
-  const type=document.getElementById('atype').value;
-  const jobNo=document.getElementById('ajno').value.trim();
-  const note=document.getElementById('anote2').value.trim();
-  const dateVal=document.getElementById('adate').value;
-  const actLoc=document.getElementById('aloc2')?.value||'үйлдвэр';
+// Хөрөнгө сонгоход нэр, дугаар, өртөг, үлдэгдэл өртгийг бөглөнө
+function actAssetPick(dateOnly) {
+  const x = assets.find(v => String(v.id) === document.getElementById('aasset')?.value); if (!x) return;
+  const date = document.getElementById('adate').value || todayISO(), d = depr(x, date);
+  if (!dateOnly) {
+    document.getElementById('aaname').value = x.name + (x.model ? ', ' + x.model : '');
+    document.getElementById('aano').value = x.no;
+    document.getElementById('acost').value = Math.round(d.cost);
+    const rows = [...document.querySelectorAll('#alines .arow')];
+    const empty = rows.find(r => !r.querySelector('.aitem').value && !r.querySelector('.amn').value);
+    const row = empty || addALine();
+    row.querySelector('.aitem').value = '__m'; row.querySelector('.aitem').style.display = 'none';
+    const m = row.querySelector('.amn'); m.style.display = ''; m.value = x.name + (x.model ? ', ' + x.model : '');
+    row.querySelector('.aqty').value = x.qty || 1; row.querySelector('.aun').value = 'ширхэг';
+    row.querySelector('.apr').value = Math.round(+x.unitPrice || d.cost);
+  }
+  document.getElementById('abook').value = Math.round(d.book);
+}
+
+function doSaveAct(editId) {
+  const v = id => (document.getElementById(id)?.value || '').trim();
+  const no = v('ano'), type = v('atype'), jobNo = v('ajno'), note = v('anote2'), dateVal = v('adate') || todayISO();
   if(!no){alert('Актын дугаар оруулна уу!');return;}
   const lines=[];
-  document.querySelectorAll('#alines > div').forEach(row=>{
-    const sel=row.querySelector('.aitem');
-    const inputs=row.querySelectorAll('input');
-    const iid=parseInt(sel?.value);
-    const qty=parseFloat(inputs[0]?.value)||0;
-    const price=parseFloat(inputs[1]?.value)||0;
-    const reason=inputs[2]?.value?.trim()||'';
-    if(iid&&qty>0){
-      const it=items.find(i=>i.id===iid);
-      if(it) lines.push({name:it.name,qty,unit:it.unit,price,reason,itemId:iid});
-    }
+  document.querySelectorAll('#alines .arow').forEach(row=>{
+    const sv = row.querySelector('.aitem').value, qty = parseFloat(row.querySelector('.aqty').value) || 0;
+    const price = parseFloat(row.querySelector('.apr').value) || 0, reason = row.querySelector('.ars').value.trim();
+    let unit = row.querySelector('.aun').value.trim();
+    if (sv === '__m') { const name = row.querySelector('.amn').value.trim(); if (name && qty > 0) lines.push({ name, qty, unit: unit || 'ширхэг', price, reason, itemId: null }); return; }
+    const it = items.find(i => i.id === parseInt(sv));
+    if (it && qty > 0) lines.push({ name: it.name, qty, unit: unit || it.unit, price, reason, itemId: it.id });
   });
   if(!lines.length){alert('Хамгийн багадаа 1 мөр нэмнэ үү!');return;}
-  // Деduct from inventory
-  lines.forEach(l=>{
-    items=items.map(i=>i.id===l.itemId?Object.assign({},i,{qty:Math.max(0,i.qty-l.qty)}):i);
-    addLog('Акт',l.name,l.qty,l.unit,jobNo,dateVal,actLoc,note);
-  });
-  acts.unshift({id:gid(), no, type, jobNo, note, date:dateVal||today(), lines});
-  save_all(); toast('Акт хадгалагдлаа, данснаас хасагдлаа'); closeM(); rAct();
+  const num = id => { const x = v(id); return x === '' ? null : +x; };
+  const head = { no, type, jobNo, note, date: dateVal, cause: v('acause'), assetName: v('aaname'), assetNo: v('aano'),
+    cost: num('acost'), book: num('abook'), decision: document.querySelector('input[name="adec"]:checked')?.value || '', lines };
+  if (editId) {
+    const a = acts.find(x => x.id === editId); if (!a) return;
+    Object.assign(a, head); save_all(); toast('Акт шинэчлэгдлээ'); closeM(); rAct(); return;
+  }
+  if (acts.some(a => a.no === no) && !confirm(`«${no}» дугаартай акт аль хэдийн байна. Үргэлжлүүлэх үү?`)) return;
+  const actLoc = v('aloc2') || 'үйлдвэр';
+  for (const l of lines) {
+    if (!l.itemId) continue;
+    items = items.map(i => i.id === l.itemId ? Object.assign({}, i, { qty: Math.max(0, i.qty - l.qty) }) : i);
+    addLog('Акт', l.name, l.qty, l.unit, jobNo, dateVal, actLoc, note);
+  }
+  const x = assets.find(v2 => String(v2.id) === v('aasset'));
+  if (x && document.getElementById('amark')?.checked) {
+    x.status = 'disposed'; x.disposedDate = dateVal;
+    (x.events = x.events || []).unshift({ id: gid(), date: dateVal, type: 'Актласан', text: no + (head.decision ? ' · ' + head.decision : '') + (note ? ' — ' + note.slice(0, 120) : '') });
+  }
+  const rec = Object.assign({ id: gid(), images: window._actImgs ? [...window._actImgs] : [] }, head, { dmgNo: window._actDmgNo || '' });
+  window._actImgs = null; window._actDmgNo = '';
+  acts.unshift(rec);
+  save_all(); toast('Акт хадгалагдлаа' + (lines.some(l => l.itemId) ? ', агуулахаас хасагдлаа' : '')); closeM();
+  if (view === 'act') rAct(); else go('act');
 }
 
 function delAct(id) {
@@ -2788,91 +2851,9 @@ function delAct(id) {
 }
 
 function editActForm(id) {
-  const a = acts.find(x => x.id === id);
-  if (!a) return;
-  const ov = document.createElement('div'); ov.className = 'mov';
-  ov.innerHTML = `<div class="modal" style="width:620px;max-height:85vh;overflow-y:auto">
-    <h3>✏ Акт засах — ${esc(a.no)}</h3>
-    <div class="fg" style="margin-bottom:12px">
-      <div class="fgr"><label>Актын дугаар</label><input id="eno" value="${esc(a.no)}"></div>
-      <div class="fgr"><label>Огноо</label><input id="edate" type="date" value="${a.date||''}"></div>
-      <div class="fgr"><label>Ажлын дугаар</label><input id="ejno" value="${esc(a.jobNo||'')}"></div>
-      <div class="fgr full"><label>Тайлбар</label><input id="enote" value="${esc(a.note||'')}" placeholder="Актын тайлбар..."></div>
-    </div>
-    <div style="font-size:12px;font-weight:700;color:#44403c;margin-bottom:6px">БАРААНЫ МӨРҮҮД</div>
-    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:6px;margin-bottom:6px">
-      ${['Барааны нэр','Тоо','Үнэ','Шалтгаан',''].map(h=>`<div class="pr-head">${h}</div>`).join('')}
-    </div>
-    <div id="elines">
-      ${(a.lines||[]).map((l,i) => `
-        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:6px;margin-bottom:6px;align-items:center">
-          <select class="eitem" style="width:100%">
-            <option value="">-- Бараа --</option>
-            ${items.map(it=>`<option value="${it.id}" data-price="${it.price}" data-unit="${esc(it.unit)}"${it.name===l.name?' selected':''}>${esc(it.name)} (${it.qty}${esc(it.unit)})</option>`).join('')}
-            ${!items.find(it=>it.name===l.name)?`<option value="_manual_${i}" selected>${esc(l.name)}</option>`:''}
-          </select>
-          <input type="number" placeholder="Тоо" min="0" step="any" value="${l.qty}" style="width:100%">
-          <input type="number" placeholder="Үнэ" min="0" value="${l.price||''}" style="width:100%">
-          <input placeholder="Шалтгаан" value="${esc(l.reason||'')}" style="width:100%">
-          <button class="btn br2 bic" onclick="this.closest('div').remove()">✕</button>
-        </div>`).join('')}
-    </div>
-    <button class="btn bd bsm" onclick="addELine()" style="margin-top:4px">+ Мөр нэмэх</button>
-    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin-top:12px;font-size:12px;color:#92400e">
-      ⚠ Тоо хэмжээ өөрчлөгдвөл агуулахын үлдэгдэлд шууд нөлөөлөхгүй — зөвхөн актын бичлэг өөрчлөгдөнө.
-    </div>
-    <div class="mact">
-      <button class="btn bp" onclick="doUpdateAct(${id})">💾 Хадгалах</button>
-      <button class="btn bd" onclick="closeM()">Болих</button>
-    </div>
-  </div>`;
-  document.body.appendChild(ov);
+  const a = acts.find(x => x.id === id); if (!a) return;
+  openActForm(a, id);
 }
-
-function addELine() {
-  const div = document.createElement('div');
-  div.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:6px;margin-bottom:6px;align-items:center';
-  div.innerHTML = `
-    <select class="eitem" style="width:100%">
-      <option value="">-- Бараа --</option>
-      ${items.map(i=>`<option value="${i.id}" data-price="${i.price}" data-unit="${esc(i.unit)}">${esc(i.name)} (${i.qty}${esc(i.unit)})</option>`).join('')}
-    </select>
-    <input type="number" placeholder="Тоо" min="0" step="any" style="width:100%">
-    <input type="number" placeholder="Үнэ" min="0" style="width:100%">
-    <input placeholder="Шалтгаан" style="width:100%">
-    <button class="btn br2 bic" onclick="this.closest('div').remove()">✕</button>`;
-  document.getElementById('elines').appendChild(div);
-}
-
-function doUpdateAct(id) {
-  const a = acts.find(x => x.id === id);
-  if (!a) return;
-  const no    = document.getElementById('eno').value.trim();
-  const date  = document.getElementById('edate').value;
-  const jobNo = document.getElementById('ejno').value.trim();
-  const note  = document.getElementById('enote').value.trim();
-  if (!no) { alert('Актын дугаар оруулна уу!'); return; }
-
-  const lines = [];
-  document.querySelectorAll('#elines > div').forEach(row => {
-    const sel    = row.querySelector('.eitem');
-    const inputs = row.querySelectorAll('input');
-    const qty    = parseFloat(inputs[0]?.value) || 0;
-    const price  = parseFloat(inputs[1]?.value) || 0;
-    const reason = inputs[2]?.value?.trim() || '';
-    const iid    = parseInt(sel?.value);
-    if (qty > 0) {
-      const name = iid ? (items.find(i=>i.id===iid)?.name || sel?.options[sel.selectedIndex]?.text || '') : (sel?.options[sel.selectedIndex]?.text || '');
-      const unit = iid ? (items.find(i=>i.id===iid)?.unit || '') : '';
-      if (name) lines.push({name, qty, unit, price, reason, itemId: iid||null});
-    }
-  });
-  if (!lines.length) { alert('Хамгийн багадаа 1 мөр оруулна уу!'); return; }
-
-  Object.assign(a, {no, date, jobNo, note, lines});
-  save_all(); toast('Акт шинэчлэгдлээ'); closeM(); rAct();
-}
-
 
 function addActImages(actId, input) {
   const files = Array.from(input.files); if(!files.length) return;
@@ -2907,53 +2888,339 @@ function viewImg(src) {
 function printAct(id) {
   const a=acts.find(x=>x.id===id); if(!a) return;
   const total=(a.lines||[]).reduce((s,l)=>s+(l.qty||0)*(l.price||0),0);
-  const rows = a.lines.map((l,i) =>
-    '<tr><td>'+(i+1)+'</td><td>'+l.name+'</td><td>'+l.qty+'</td><td>'+(l.unit||'')+'</td>' +
-    '<td>'+Number(l.price||0).toLocaleString()+'T</td>' +
-    '<td>'+Number((l.qty||0)*(l.price||0)).toLocaleString()+'T</td>' +
-    '<td>'+(l.reason||'')+'</td></tr>'
-  ).join('');
-  const imgHtml = (a.images||[]).length > 0
-    ? '<div style="margin-top:24px"><h3 style="font-size:14px;margin-bottom:12px">Зургийн нотолгоо</h3>' +
-      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">' +
-      a.images.map((img,i) =>
-        '<div><img src="'+img+'" style="width:100%;height:160px;object-fit:cover;border:1px solid #ccc;border-radius:6px">' +
-        '<div style="font-size:11px;color:#78716c;text-align:center;margin-top:4px">Зураг '+(i+1)+'</div></div>'
-      ).join('') + '</div></div>'
-    : '';
-  const w=window.open('','_blank');
-  w.document.write(
-    '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+a.no+'</title>' +
-    '<style>' +
-    'body{font-family:"Segoe UI",sans-serif;padding:30px;max-width:750px;margin:auto}' +
-    'h2{margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:14px}' +
-    'th,td{padding:8px 10px;border:1px solid #ccc;font-size:13px;text-align:left}' +
-    'th{background:#f5f5f5;font-weight:700}.info{font-size:13px;color:#555;margin-bottom:3px}' +
-    '.total{text-align:right;font-size:15px;font-weight:700;margin-top:12px}' +
-    '.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:44px}' +
-    '.sbox{border-top:1px solid #333;padding-top:6px;font-size:12px;text-align:center}' +
-    '@media print{button{display:none}}' +
-    '</style></head><body>' +
-    companyHeader() +
-    '<h2>'+a.type.toUpperCase()+'</h2>' +
-    '<div class="info">Дугаар: <b>'+a.no+'</b></div>' +
-    '<div class="info">Огноо: '+a.date+'</div>' +
-    (a.jobNo ? '<div class="info">Ажлын дугаар: '+a.jobNo+'</div>' : '') +
-    (a.note  ? '<div class="info">Тайлбар: '+a.note+'</div>' : '') +
-    '<table><thead><tr>' +
-    '<th>№</th><th>Барааны нэр</th><th>Тоо</th><th>Нэгж</th><th>Нэгж үнэ</th><th>Нийт дүн</th><th>Шалтгаан</th>' +
-    '</tr></thead><tbody>'+rows+'</tbody></table>' +
-    '<div class="total">Нийт дүн: '+Number(total).toLocaleString()+'T</div>' +
-    imgHtml +
-    '<div class="sign">' +
-    '<div class="sbox">Акт үүсгэсэн</div>' +
-    '<div class="sbox">Шалгасан</div>' +
-    '<div class="sbox">Баталсан</div>' +
-    '</div>' +
-    '<br><button onclick="window.print()">Хэвлэх</button>' +
-    '</body></html>'
-  );
+  const money = v => v == null || v === '' ? '' : fmtT(v);
+  const chk = ACT_DEC.map(d => `<span class="chk">${a.decision === d ? '☑' : '☐'} ${d}</span>`).join('');
+  const rows = [[ 'Актын дугаар', '<b>' + esc(a.no) + '</b>', 'Огноо', esc(a.date || '') ]];
+  if (a.assetName || a.assetNo) rows.push(['Хөрөнгийн нэр, код', esc(a.assetName || '') + (a.assetNo ? '<br>Хөрөнгийн дугаар: <b>' + esc(a.assetNo) + '</b>' : ''), 'Анхны өртөг', money(a.cost != null ? a.cost : total)]);
+  else rows.push(['Анхны өртөг', money(a.cost != null ? a.cost : total)]);
+  rows.push(['Үлдэгдэл өртөг', money(a.book)]);
+  if (a.jobNo) rows.push(['Ажлын дугаар', esc(a.jobNo)]);
+  rows.push(['Актлах шалтгаан', nl(a.note)], ['Эвдрэлийн шалтгаан', nl(a.cause)], ['Шийдвэр', chk]);
+  const body = '<h2>Актлалт</h2>' + isoKV(rows)
+    + '<h2>Актлах хөрөнгийн жагсаалт</h2><table class="ls"><thead><tr><th style="width:26px">№</th><th>Барааны нэр</th><th class="c">Тоо</th><th>Нэгж</th><th class="r">Нэгж үнэ</th><th class="r">Нийт дүн</th><th>Шалтгаан</th></tr></thead><tbody>'
+    + (a.lines||[]).map((l,i) => `<tr><td class="c">${i+1}</td><td>${esc(l.name)}</td><td class="c">${l.qty}</td><td>${esc(l.unit||'')}</td><td class="r">${fmtT(l.price||0)}</td><td class="r">${fmtT((l.qty||0)*(l.price||0))}</td><td>${esc(l.reason||'')}</td></tr>`).join('')
+    + `<tr class="tot"><td colspan="5" class="r">Нийт дүн:</td><td class="r">${fmtT(total)}</td><td></td></tr></tbody></table>`
+    + isoPhotos(a.images);
+  isoPrint('act', { no: a.no, title: a.type === ACT_TYPES[0] || !a.type ? isoCfg('act').doc : a.type, body });
+}
+
+// ═══════════════════════════════════════════════════════
+// 📑 ISO МАЯГТ — баримтын толгой, хэвлэх загвар (ISO9001-KH-БМ-063 маягтын дагуу)
+// ═══════════════════════════════════════════════════════
+const ISO_DEF = {
+  act:  { title: 'Хөрөнгө актлах акт маягт', doc: 'Хөрөнгө актлах акт', code: 'ISO9001-KH-БМ-063', std: 'ISO 9001:2015, Бүлэг 4.4', conf: 'Зөвхөн дотоод хэрэгцээнд - Нээлттэй',
+          keeper: 'Нягтлан бодогч', prep: 'Санхүү хариуцсан захирал /CFO/', rev: 'Гүйцэтгэх захирал / CEO /', ver: 'V1', date: '2026.10.08', last: '93', signs: 'Акт үүсгэсэн, Шалгасан, Баталсан' },
+  dmg:  { title: 'Эвдрэлийн тайлан маягт', doc: 'Эвдрэлийн тайлан', code: '', std: 'ISO 9001:2015, Бүлэг 4.4', conf: 'Зөвхөн дотоод хэрэгцээнд - Нээлттэй',
+          keeper: 'Механик инженер', prep: '', rev: 'Гүйцэтгэх захирал / CEO /', ver: 'V1', date: '', last: '', signs: 'Тайлан гаргасан, Шалгасан, Баталсан' },
+  just: { title: 'Худалдан авах үндэслэл маягт', doc: 'Худалдан авах үндэслэл', code: '', std: 'ISO 9001:2015, Бүлэг 4.4', conf: 'Зөвхөн дотоод хэрэгцээнд - Нээлттэй',
+          keeper: 'Хүсэлт гаргагч', prep: 'Санхүү хариуцсан захирал /CFO/', rev: 'Гүйцэтгэх захирал / CEO /', ver: 'V1', date: '', last: '', signs: 'Хүсэлт гаргасан, Хянасан, Баталсан' },
+};
+const ISO_KEYS = { act: 'Элэгдэл / Акт', dmg: 'Эвдрэлийн тайлан', just: 'Худалдан авах үндэслэл' };
+const ISO_FOOT_DEF = 'KNOW US. KNOW THE QUALITY. | www.khinternational.info | info@khinternational.mn | Ulaanbaatar, Mongolia';
+function isoCfg(k) { const c = (company.iso || {})[k] || {}; return Object.assign({}, ISO_DEF[k], c); }
+const isoCo = () => company.isoCo || company.name || '';
+const isoFoot = () => company.isoFoot ?? ISO_FOOT_DEF;
+const fmtT = n => Number(n || 0).toLocaleString('mn-MN') + '₮';
+const nl = t => esc(t || '').replace(/\n/g, '<br>');
+// Дараагийн дугаар: ISO9001-KH-БМ-063-93 → -94. Маягтын дугааргүй бол хуучин хэлбэрээр
+function isoNextNo(k, list, fallback) {
+  const c = isoCfg(k), code = c.code; if (!code) return fallback;
+  const pre = code + '-';
+  const n = list.reduce((mx, x) => String(x.no || '').startsWith(pre) ? Math.max(mx, parseInt(String(x.no).slice(pre.length)) || 0) : mx, parseInt(c.last) || 0);
+  return pre + (n + 1);
+}
+// Мэдээллийн хүснэгт: [нэр, утга, нэр2, утга2] эсвэл [нэр, утга] (бүтэн мөр)
+function isoKV(rows) {
+  return '<table class="kv">' + rows.map(r => r.length >= 4
+    ? `<tr><td class="k">${r[0]}</td><td>${r[1] || ''}</td><td class="k">${r[2]}</td><td>${r[3] || ''}</td></tr>`
+    : `<tr><td class="k">${r[0]}</td><td colspan="3">${r[1] || ''}</td></tr>`).join('') + '</table>';
+}
+function isoPhotos(imgs) {
+  imgs = imgs || []; if (!imgs.length) return '';
+  return '<h2>Зургийн нотолгоо</h2><div class="ph">' + imgs.map((src, i) => `<div><img src="${src}"><div class="cap">Зураг ${i + 1}</div></div>`).join('') + '</div>';
+}
+// opts: { no, title, body, names: [гарын үсгийн доорх нэрс] }
+function isoPrint(k, opts) {
+  const c = isoCfg(k), signs = String(c.signs || '').split(',').map(x => x.trim()).filter(Boolean), names = opts.names || [];
+  const logo = company.logo ? `<img src="${company.logo}">` : `<b style="font-size:15px">${esc(isoCo())}</b>`;
+  const w = window.open('', '_blank'); if (!w) { alert('Хэвлэх цонх нээгдсэнгүй (popup хаалттай байж магадгүй)'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(opts.no || c.doc)}</title><style>
+@page{size:A4;margin:10mm 12mm 10mm}
+*{box-sizing:border-box}body{font-family:Arial,"Segoe UI",sans-serif;color:#1f2937;font-size:11px;margin:0;padding:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{max-width:186mm;margin:0 auto;min-height:274mm;display:flex;flex-direction:column}
+.hd{width:100%;border-collapse:collapse}.hd td{border:1px solid #555;padding:5px 7px;vertical-align:middle;font-size:9.5px;line-height:1.4}
+.hd .lg{width:22%;text-align:center}.hd .lg img{max-width:100%;max-height:50px;object-fit:contain}
+.hd .tt{width:28%;text-align:center}.hd .tt b{font-size:11.5px}.hd .co{width:30%}.hd .no{width:20%;font-weight:700}
+.rule{border-top:2.5px solid #e8711c;margin-top:12px}
+h1{font-size:20px;margin:14px 0 2px;color:#111827}.sub{color:#4b6a8a;font-size:11px}
+h2{font-size:13px;margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid #e8711c}
+table.kv{width:100%;border-collapse:collapse}.kv td{border:1px solid #c5cbd3;padding:6px 8px;vertical-align:top;line-height:1.45}
+.kv td.k{background:#e8edf3;font-weight:700;width:17%;color:#374151}
+table.ls{width:100%;border-collapse:collapse}.ls th{background:#1e2a44;color:#fff;padding:5px 7px;font-size:10.5px;text-align:left;border:1px solid #1e2a44}
+.ls td{border:1px solid #c5cbd3;padding:5px 7px;vertical-align:top}.ls th.r,.r{text-align:right;white-space:nowrap}.ls th.c,.c{text-align:center}
+.ls tr.tot td{background:#e8edf3;font-weight:700}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ph>div{break-inside:avoid}.ph img{width:100%;height:46mm;object-fit:cover;border:1px solid #ccc;display:block}.ph .cap{text-align:center;color:#4b6a8a;font-size:10px;margin-top:3px}
+.sg{display:grid;grid-template-columns:repeat(${Math.max(1, signs.length)},1fr);gap:24px;margin-top:38px;text-align:center;break-inside:avoid}.sg .ln{border-top:1.5px solid #333;padding-top:6px;font-size:12px}.sg .nm{margin-top:7px}
+.ft{margin-top:auto;padding-top:24px}.ft div{border-top:2px solid #e8711c;padding-top:6px;text-align:center;color:#3a5a80;font-size:9.5px}
+.chk{margin-right:16px;font-size:12px}
+.nop{margin-bottom:10px}.nop button{padding:7px 18px;background:#7c3aed;color:#fff;border:none;border-radius:7px;font-weight:700;cursor:pointer}
+@media print{.nop{display:none}body{padding:0}}
+</style></head><body><div class="nop"><button onclick="window.print()">🖨 Хэвлэх</button></div><div class="pg">
+<table class="hd"><tr>
+<td class="lg">${logo}</td>
+<td class="tt"><b>${esc(c.title)}</b><br>Хамаарах стандартын шаардлага:<br>${esc(c.std)}<br><b>Нууцлал</b>: ${esc(c.conf)}</td>
+<td class="co">Компани: ${esc(isoCo())}<br><b>Хөтлөх этгээд: ${esc(c.keeper)}</b><br>Боловсруулсан: ${esc(c.prep)}<br>Хянасан: ${esc(c.rev)}</td>
+<td class="no">Дугаар: ${esc(c.code || '—')}<br>Хувилбар: ${esc(c.ver)}<br>Огноо: ${esc(c.date)}<br>Хуудас: <span id="pgs">1/1</span></td>
+</tr></table>
+<h1>${esc(opts.title || c.doc)}</h1><div class="sub">Маягт № ${esc(opts.no || '')}</div><div class="rule"></div>
+${opts.body}
+<div class="sg">${signs.map((x, i) => `<div><div class="ln">${esc(x)}</div><div class="nm">/ ${names[i] ? esc(names[i]) : '................................'} /</div></div>`).join('')}</div>
+<div class="ft"><div>${esc(isoFoot())}</div></div>
+</div><script>window.onload=function(){var h=document.querySelector('.pg').scrollHeight,n=Math.max(1,Math.ceil((h-20)/1040));document.getElementById('pgs').textContent=n>1?'1-'+n:'1/1';};<\/script></body></html>`);
   w.document.close();
+}
+
+// Маягтын тохиргоо (дугаар, хувилбар, хянасан...) — company.iso-д хадгалагдана
+function openIsoCfg(k) {
+  k = k || 'act'; const c = isoCfg(k);
+  const F = [['title', 'Маягтын нэр (толгойд)'], ['doc', 'Баримтын гарчиг'], ['code', 'Маягтын дугаар (жишээ ISO9001-KH-БМ-063)'], ['last', 'Өмнөх сүүлийн дугаар (цаасан дээр)'], ['ver', 'Хувилбар'], ['date', 'Маягт баталсан огноо'],
+    ['std', 'Хамаарах стандартын шаардлага'], ['conf', 'Нууцлал'], ['keeper', 'Хөтлөх этгээд'], ['prep', 'Боловсруулсан'], ['rev', 'Хянасан'], ['signs', 'Гарын үсэг (таслалаар)']];
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:640px;max-height:90vh;overflow-y:auto"><h3>⚙ ISO маягтын тохиргоо</h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${Object.entries(ISO_KEYS).map(([kk, n]) => `<button class="btn ${kk === k ? 'bp' : 'bd'} bsm" onclick="closeM();openIsoCfg('${kk}')">${n}</button>`).join('')}</div>
+    ${!c.code ? '<div class="bnr bnr-warn" style="margin-bottom:10px"><span>⚠ Энэ маягтын ISO дугаарыг оруулна уу — баримтын дугаар түүгээр (дугаар-1, -2...) үүснэ.</span></div>' : ''}
+    <div class="fg">${F.map(([f, l]) => `<div class="fgr${['title', 'std', 'signs', 'code'].includes(f) ? ' full' : ''}"><label>${l}</label><input id="iso_${f}" value="${esc(c[f] || '')}"></div>`).join('')}
+      <div class="fgr full" style="border-top:1px solid var(--br);padding-top:10px"><label>Компанийн нэр (бүх маягтад)</label><input id="iso_co" value="${esc(isoCo())}"></div>
+      <div class="fgr full"><label>Доод хэсгийн бичиг (бүх маягтад)</label><input id="iso_foot" value="${esc(isoFoot())}"></div>
+    </div>
+    <div style="font-size:11px;color:var(--mu);margin-top:8px">Лого: «Ангилал тохиргоо» хэсэгт оруулсан компанийн лого автоматаар толгойд гарна.</div>
+    <div class="mact"><button class="btn bp" onclick="saveIsoCfg('${k}')">💾 Хадгалах</button><button class="btn bd" onclick="isoPreview('${k}')">👁 Жишээ харах</button><button class="btn bd" onclick="closeM()">Болих</button></div></div>`;
+  document.body.appendChild(ov);
+}
+function saveIsoCfg(k) {
+  company.iso = company.iso || {}; const o = {};
+  Object.keys(ISO_DEF[k]).forEach(f => { const el = document.getElementById('iso_' + f); if (el) o[f] = el.value.trim(); });
+  company.iso[k] = o; company.isoCo = document.getElementById('iso_co').value.trim(); company.isoFoot = document.getElementById('iso_foot').value.trim();
+  save_all(); toast('Маягтын тохиргоо хадгалагдлаа'); closeM(); render();
+}
+function isoPreview(k) { saveIsoCfg(k); isoPrint(k, { no: isoNextNo(k, k === 'act' ? acts : k === 'dmg' ? damages : justs, '—'), body: '<h2>Жишээ хэсэг</h2>' + isoKV([['Талбар', 'Утга', 'Огноо', todayISO()], ['Тайлбар', 'Энд баримтын агуулга гарна.']]) }); }
+
+// ═══════════════════════════════════════════════════════
+// 🔎 АЖЛЫН ДУГААР АВТОМАТААР САНАЛ БОЛГОХ
+// ═══════════════════════════════════════════════════════
+// Бусад цонхны ажлын дугаарын талбарт (орлого/зарлага, багаж олголт) автоматаар холбоно
+new MutationObserver(() => ['ajob', 'lnjob'].forEach(id => { const el = document.getElementById(id); if (el && !el._ac) jobAC(el); })).observe(document.body, { childList: true });
+function jobIndex() {
+  const m = {};
+  const add = (no, desc, date) => { if (!no || /^ОЛГ-/.test(no)) return; const j = m[no] || (m[no] = { no, desc: '', last: '', n: 0 }); j.n++; if (!j.desc && desc) j.desc = desc; if ((date || '') > j.last) j.last = date || ''; };
+  txlog.forEach(t => { if (t.action !== ISSUE_ACT && !String(t.action).startsWith('Тооллого')) add(t.jobNo, t.desc, t.date); });
+  acts.forEach(a => add(a.jobNo, '', a.date)); justs.forEach(a => add(a.jobNo, '', a.date));
+  return Object.values(m).sort((a, b) => b.last.localeCompare(a.last));
+}
+// inp: ажлын дугаарын талбар, descId: тайлбарын талбар (сонгоход автоматаар бөглөнө)
+function jobAC(inp, descId) {
+  inp = typeof inp === 'string' ? document.getElementById(inp) : inp; if (!inp || inp._ac) return; inp._ac = 1;
+  const desc = descId ? document.getElementById(descId) : null, all = jobIndex();
+  const mk = el => { el.setAttribute('autocomplete', 'off'); el.parentNode.style.position = 'relative'; const b = document.createElement('div'); b.className = 'acbox'; el.after(b); return b; };
+  const hl = (t, q) => { t = esc(t); if (!q) return t; const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 ? t : t.slice(0, i) + '<mark>' + t.slice(i, i + esc(q).length) + '</mark>' + t.slice(i + esc(q).length); };
+  const fillDesc = j => { if (desc && j && j.desc && (!desc.value.trim() || desc.dataset.auto === '1')) { desc.value = j.desc; desc.dataset.auto = '1'; } };
+  const wire = (el, byDesc) => {
+    const box = mk(el); let list = [], idx = -1;
+    const show = () => {
+      const q = el.value.trim().toLowerCase();
+      list = all.filter(j => !q || (byDesc ? j.desc : j.no + ' ' + j.desc).toLowerCase().includes(q));
+      if (q) list.sort((a, b) => (b.no.toLowerCase().startsWith(q) ? 1 : 0) - (a.no.toLowerCase().startsWith(q) ? 1 : 0));
+      list = list.slice(0, 8); idx = -1;
+      if (!list.length || (list.length === 1 && list[0][byDesc ? 'desc' : 'no'] === el.value.trim())) { box.style.display = 'none'; return; }
+      box.innerHTML = `<div class="ach">${q ? 'Өмнө бүртгэгдсэн ажлууд' : 'Сүүлийн ажлууд'}</div>` + list.map((j, i) => `<div class="aci" data-i="${i}"><b>${hl(j.no, byDesc ? '' : q)}</b>${j.desc ? `<span>${hl(j.desc, q)}</span>` : ''}<small>${esc(j.last)} · ${j.n} бичлэг</small></div>`).join('');
+      box.style.display = 'block';
+    };
+    const pick = i => { const j = list[i]; if (!j) return; inp.value = j.no; if (desc) { desc.dataset.auto = '1'; desc.value = j.desc || desc.value; } box.style.display = 'none'; el._skip = 1; el.focus(); };
+    el.addEventListener('input', () => { if (byDesc) el.dataset.auto = '0'; show(); });
+    el.addEventListener('focus', () => { if (el._skip) { el._skip = 0; return; } show(); });
+    el.addEventListener('keydown', e => {
+      if (box.style.display !== 'block') return; const els = box.querySelectorAll('.aci');
+      if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(els.length - 1, idx + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(0, idx - 1); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { if (idx >= 0 || (e.key === 'Enter' && els.length)) { e.preventDefault(); pick(Math.max(0, idx)); } return; }
+      else if (e.key === 'Escape') { box.style.display = 'none'; return; } else return;
+      els.forEach((x, i) => x.classList.toggle('on', i === idx));
+    });
+    box.addEventListener('mousedown', e => { const x = e.target.closest('.aci'); if (x) { e.preventDefault(); pick(+x.dataset.i); } });
+    el.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; if (!byDesc) fillDesc(all.find(j => j.no === inp.value.trim())); }, 150));
+  };
+  wire(inp, false); if (desc) wire(desc, true);
+}
+
+// ═══════════════════════════════════════════════════════
+// 🧹 ЖИШЭЭ ӨГӨГДӨЛ ЦЭВЭРЛЭХ, УСТГАСАН БАРААГ ДАХИН ГАРГАХГҮЙ
+// ═══════════════════════════════════════════════════════
+const isTomb = id => (company.delIds || []).includes(id);
+function tombstone(id) { company.delIds = company.delIds || []; if (!company.delIds.includes(id)) company.delIds.push(id); }
+function untomb(id) { if (company.delIds) company.delIds = company.delIds.filter(x => x !== id); }
+const isDemoTx = t => typeof t.id === 'number' && t.id >= 5000 && t.id < 6000;
+function demoMatches() {
+  const byId = {}; DEMO_ITEMS.forEach(d => byId[d.id] = d);
+  const real = new Set(txlog.filter(t => !isDemoTx(t)).map(t => t.name));
+  return items.filter(i => byId[i.id] && byId[i.id].name === i.name).map(i => ({ it: i, touched: real.has(i.name) || (+i.qty || 0) !== (DEMO_QTY[i.id] ?? 0) && (+i.qty || 0) !== 0 }));
+}
+// auto: өөрчлөгдөөгүй жишээ бараа, жишээ гүйлгээ, жишээ худалдан авалт, нийлүүлэгчийг хасна
+function purgeDemo(auto) {
+  let n = 0;
+  const tomb = new Set(company.delIds || []);
+  const b0 = items.length; items = items.filter(i => !tomb.has(i.id)); n += b0 - items.length;
+  demoMatches().filter(m => !m.touched).forEach(m => { items = items.filter(i => i !== m.it); tombstone(m.it.id); n++; });
+  const t0 = txlog.length; txlog = txlog.filter(t => !isDemoTx(t)); const tx = t0 - txlog.length;
+  const DPR = { PR001: 'ХА-2026-001', PR002: 'ХА-2026-002', PR003: 'ХА-2026-003', PR004: 'ХА-2026-004' };
+  const p0 = purchase.length; purchase = purchase.filter(p => DPR[p.id] !== p.no); const pr = p0 - purchase.length;
+  const DSUP = { S1: 'Монголметалл ХХК', S2: 'Темир & Ко ХХК', S3: 'ГардТекс ХХК' };
+  const s0 = suppliers.length; suppliers = suppliers.filter(x => DSUP[x.id] !== x.name); const sp = s0 - suppliers.length;
+  if (company.phone === '7700-XXXX') company.phone = '';
+  if (n || tx || pr || sp) {
+    save_all();
+    setTimeout(() => toast(`🧹 Жишээ өгөгдөл хасагдлаа: ${n} бараа${tx ? ', ' + tx + ' гүйлгээ' : ''}${pr ? ', ' + pr + ' хүсэлт' : ''}${sp ? ', ' + sp + ' нийлүүлэгч' : ''}`), 900);
+  }
+  return n;
+}
+// Ашиглагдсан (өөрчлөгдсөн) жишээ барааг гараар сонгож хасах
+function openDemoClean() {
+  const list = demoMatches();
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:560px;max-height:85vh;overflow-y:auto"><h3>🧹 Анхны жишээ бараа</h3>
+    ${!list.length ? '<div class="empty"><div class="ei">✓</div>Жишээ бараа үлдээгүй байна</div>' : `
+    <div style="font-size:12px;color:var(--mu);margin-bottom:10px">Програм анх суулгахад үүссэн жишээ бараанууд. Гүйлгээ хийгдсэн эсвэл үлдэгдэл өөрчлөгдсөн учир автоматаар хасаагүй. Хасах барааг сонгоно уу — устгасан бараа JSON дахин уншуулсан ч гарч ирэхгүй.</div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:6px"><input type="checkbox" style="width:auto" onchange="document.querySelectorAll('.dmck').forEach(c=>c.checked=this.checked)"> Бүгдийг сонгох</label>
+    ${list.map(m => `<label style="display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--br);font-size:13px"><input type="checkbox" class="dmck" value="${m.it.id}" style="width:auto"> <span style="flex:1">${esc(m.it.name)}</span><span style="color:var(--mu);font-size:12px">${m.it.qty} ${esc(m.it.unit)}</span></label>`).join('')}`}
+    <div class="mact">${list.length ? '<button class="btn br2" onclick="doDemoClean()">🗑 Сонгосныг хасах</button>' : ''}<button class="btn bd" onclick="closeM()">Хаах</button></div></div>`;
+  document.body.appendChild(ov);
+}
+function doDemoClean() {
+  const ids = [...document.querySelectorAll('.dmck:checked')].map(c => +c.value); if (!ids.length) { alert('Бараа сонгоно уу'); return; }
+  if (!confirm(ids.length + ' барааг хасах уу?')) return;
+  items = items.filter(i => !ids.includes(i.id)); ids.forEach(tombstone);
+  save_all(); closeM(); toast(ids.length + ' жишээ бараа хасагдлаа'); render();
+}
+
+// ═══════════════════════════════════════════════════════
+// 📝 ХУДАЛДАН АВАХ ҮНДЭСЛЭЛ
+// ═══════════════════════════════════════════════════════
+const URG = ['Энгийн', 'Яаралтай', 'Нэн яаралтай'];
+const URG_C = { 'Энгийн': ['var(--s3)', 'var(--mu)'], 'Яаралтай': ['var(--or-soft)', 'var(--or)'], 'Нэн яаралтай': ['rgba(239,68,68,.12)', 'var(--red)'] };
+const justTotal = j => (j.lines || []).reduce((s, l) => s + (+l.qty || 0) * (+l.price || 0), 0);
+function rJust() {
+  const q = (window._jq || '').toLowerCase();
+  const list = justs.filter(j => !q || [j.no, j.requester, j.jobNo, j.reason, ...(j.lines || []).map(l => l.name)].some(v => String(v || '').toLowerCase().includes(q)));
+  document.getElementById('content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap">
+      <input type="search" placeholder="🔍 Дугаар, бараа, хүсэлт гаргагч..." value="${esc(window._jq || '')}" oninput="window._jq=this.value;clearTimeout(window._jqt);window._jqt=setTimeout(()=>{rJust();const e=document.querySelector('#content input[type=search]');e.focus();e.setSelectionRange(e.value.length,e.value.length)},200)" style="width:260px">
+      <div style="display:flex;gap:6px"><button class="btn bd" onclick="openIsoCfg('just')">⚙ Маягтын тохиргоо</button><button class="btn bp" onclick="openJust()">+ Шинэ үндэслэл</button></div>
+    </div>
+    ${!list.length ? `<div class="card"><div class="empty"><div class="ei">📝</div>Худалдан авах үндэслэл байхгүй.<br><span style="font-size:12px">Эвдрэлийн тайлангаас «📝 Үндэслэл» товчоор шууд үүсгэж болно.</span></div></div>` : list.map(j => {
+      const [ub, uc] = URG_C[j.urgency] || URG_C['Энгийн'];
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div><span style="font-size:15px;font-weight:700">📝 ${esc(j.no)}</span> <span class="badge" style="background:${ub};color:${uc};margin-left:6px">${esc(j.urgency || 'Энгийн')}</span>${j.prNo ? ` <span class="badge" style="background:rgba(34,197,94,.13);color:#16a34a">🛒 ${esc(j.prNo)}</span>` : ''}
+            <div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(j.date)}${j.requester ? ' · ' + esc(j.requester) : ''}${j.jobNo ? ' · Ажил: ' + esc(j.jobNo) : ''}${j.ref ? ' · Холбоотой: ' + esc(j.ref) : ''}</div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <label class="btn bd bsm" style="cursor:pointer">📷 Зураг<input type="file" accept="image/*" multiple onchange="addJustImg(${j.id},this)" style="display:none"></label>
+            <button class="btn bg bsm" onclick="openJust(justs.find(x=>x.id===${j.id}))">✏ Засах</button>
+            <button class="btn bd bsm" onclick="printJust(${j.id})">🖨 Хэвлэх</button>
+            ${j.prNo ? '' : `<button class="btn bd bsm" onclick="justToPR(${j.id})" title="Худалдан авалтын хүсэлт үүсгэх">🛒 Хүсэлт болгох</button>`}
+            <button class="btn br2 bsm" onclick="delJust(${j.id})">🗑</button>
+          </div>
+        </div>
+        ${j.reason ? `<div style="font-size:13px;margin-bottom:8px"><b>Шалтгаан:</b> ${esc(j.reason)}</div>` : ''}
+        <table><thead><tr><th>Бараа, үйлчилгээ</th><th>Үзүүлэлт</th><th>Тоо</th><th style="text-align:right">Нэгж үнэ</th><th style="text-align:right">Дүн</th></tr></thead><tbody>
+        ${(j.lines || []).map(l => `<tr><td style="font-weight:600">${esc(l.name)}</td><td style="font-size:12px;color:var(--mu)">${esc(l.spec || '')}</td><td>${l.qty} ${esc(l.unit || '')}</td><td style="text-align:right">${l.price ? fmt(l.price) : '—'}</td><td style="text-align:right;font-weight:600">${l.price ? fmt(l.qty * l.price) : '—'}</td></tr>`).join('')}
+        </tbody></table>
+        <div style="text-align:right;margin-top:8px;font-weight:700">Нийт (тооцоолсон): ${fmt(justTotal(j))}</div>
+        ${(j.images || []).length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${j.images.map((img, ii) => `<div style="position:relative"><img src="${img}" style="width:110px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--br);cursor:pointer" onclick="viewImg(this.src)"><button onclick="rmJustImg(${j.id},${ii})" style="position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:99px;width:20px;height:20px;cursor:pointer;font-size:11px">✕</button></div>`).join('')}</div>` : ''}
+      </div>`; }).join('')}`;
+}
+function openJust(j) {
+  const isEdit = !!(j && j.id);
+  j = Object.assign({ no: isoNextNo('just', justs, 'ҮНД-' + new Date().getFullYear() + '-' + String(justs.length + 1).padStart(3, '0')), date: todayISO(), urgency: 'Энгийн', requester: _currentUser?.name || '', lines: [] }, j || {});
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:720px;max-height:90vh;overflow-y:auto"><h3>${isEdit ? '✏ Үндэслэл засах' : '📝 Худалдан авах үндэслэл'}</h3>
+    <div class="fg">
+      <div class="fgr"><label>Дугаар</label><input id="jsno" value="${esc(j.no)}"></div>
+      <div class="fgr"><label>Огноо</label><input id="jsdate" type="date" value="${esc(j.date)}"></div>
+      <div class="fgr"><label>Хүсэлт гаргасан</label><input id="jsreq" list="emp-dl" value="${esc(j.requester || '')}" placeholder="Нэр, албан тушаал">${empDatalist()}</div>
+      <div class="fgr"><label>Хэлтэс / байршил</label><input id="jsdept" value="${esc(j.dept || '')}" placeholder="Үйлдвэр, засварын цех..."></div>
+      <div class="fgr"><label>Ажлын дугаар</label><input id="jsjob" value="${esc(j.jobNo || '')}" placeholder="заавал биш"></div>
+      <div class="fgr"><label>Холбогдох баримт (эвдрэл, акт)</label><input id="jsref" value="${esc(j.ref || '')}" placeholder="DR-2026-004 / акт №"></div>
+      <div class="fgr"><label>Яаралтай байдал</label><select id="jsurg">${URG.map(u => `<option${u === j.urgency ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
+      <div class="fgr"><label>Шаардлагатай огноо</label><input id="jsneed" type="date" value="${esc(j.needBy || '')}"></div>
+      <div class="fgr full"><label>Одоогийн байдал</label><textarea id="jscur" style="min-height:56px" placeholder="Одоо юу болж байна, ямар асуудал гарсан...">${esc(j.current || '')}</textarea></div>
+      <div class="fgr full"><label>Худалдан авах шалтгаан, хэрэгцээ *</label><textarea id="jsrsn" style="min-height:62px" placeholder="Яагаад худалдан авах шаардлагатай...">${esc(j.reason || '')}</textarea></div>
+      <div class="fgr full"><label>Хүлээгдэж буй үр дүн</label><textarea id="jsben" style="min-height:48px" placeholder="Худалдан авснаар юу шийдэгдэх, ашиг...">${esc(j.benefit || '')}</textarea></div>
+      <div class="fgr full"><label>Нийлүүлэгчийн санал / үнийн харьцуулалт</label><textarea id="jssup" style="min-height:48px" placeholder="Нийлүүлэгч 1 — үнэ, хугацаа; Нийлүүлэгч 2 — ...">${esc(j.suppliers || '')}</textarea></div>
+    </div>
+    <div style="margin:12px 0 6px;font-size:12px;font-weight:700">ХУДАЛДАН АВАХ БАРАА, ҮЙЛЧИЛГЭЭ</div>
+    <div style="display:grid;grid-template-columns:1.6fr 1.4fr .6fr .7fr .9fr 30px;gap:6px;margin-bottom:6px">${['Нэр', 'Техникийн үзүүлэлт', 'Тоо', 'Нэгж', 'Нэгж үнэ', ''].map(h => `<div class="pr-head">${h}</div>`).join('')}</div>
+    <datalist id="js-items">${items.filter(i => !isKitchen(i)).map(i => `<option value="${esc(i.name)}">`).join('')}</datalist>
+    <div id="jslines"></div>
+    <button class="btn bd bsm" onclick="addJsLine()">+ Мөр нэмэх</button>
+    <div class="mact"><button class="btn bp" onclick="doSaveJust(${isEdit ? j.id : 'null'})">💾 Хадгалах</button><button class="btn bd" onclick="closeM()">Болих</button></div></div>`;
+  document.body.appendChild(ov);
+  jobAC('jsjob');
+  (j.lines.length ? j.lines : [{}]).forEach(addJsLine);
+  window._jsImgs = j.images || [];
+}
+function addJsLine(l) {
+  l = l && l.name !== undefined ? l : {};
+  const d = document.createElement('div'); d.className = 'jsrow';
+  d.style.cssText = 'display:grid;grid-template-columns:1.6fr 1.4fr .6fr .7fr .9fr 30px;gap:6px;margin-bottom:6px;align-items:center';
+  d.innerHTML = `<input class="jn" list="js-items" value="${esc(l.name || '')}" placeholder="Бараа, үйлчилгээ" onchange="const it=items.find(i=>i.name===this.value);if(it){const r=this.closest('.jsrow');if(!r.querySelector('.ju').value)r.querySelector('.ju').value=it.unit;if(!r.querySelector('.jp').value&&it.price)r.querySelector('.jp').value=it.price;if(!r.querySelector('.js').value&&it.spec)r.querySelector('.js').value=it.spec;}">
+    <input class="js" value="${esc(l.spec || '')}" placeholder="Хүчин чадал, хэмжээ, стандарт">
+    <input class="jq" type="number" min="0" step="any" value="${l.qty ?? ''}" placeholder="Тоо">
+    <input class="ju" value="${esc(l.unit || '')}" placeholder="ширхэг">
+    <input class="jp" type="number" min="0" value="${l.price ?? ''}" placeholder="₮">
+    <button class="btn br2 bic" onclick="this.closest('.jsrow').remove()">✕</button>`;
+  document.getElementById('jslines').appendChild(d);
+}
+function doSaveJust(editId) {
+  const v = id => (document.getElementById(id)?.value || '').trim();
+  const lines = [...document.querySelectorAll('#jslines .jsrow')].map(r => ({ name: r.querySelector('.jn').value.trim(), spec: r.querySelector('.js').value.trim(), qty: parseFloat(r.querySelector('.jq').value) || 0, unit: r.querySelector('.ju').value.trim() || 'ширхэг', price: parseFloat(r.querySelector('.jp').value) || 0 })).filter(l => l.name && l.qty > 0);
+  if (!v('jsno')) { alert('Дугаар оруулна уу!'); return; }
+  if (!v('jsrsn')) { alert('Худалдан авах шалтгааныг бичнэ үү!'); document.getElementById('jsrsn').focus(); return; }
+  if (!lines.length) { alert('Хамгийн багадаа 1 бараа нэмнэ үү!'); return; }
+  const rec = { no: v('jsno'), date: v('jsdate') || todayISO(), requester: v('jsreq'), dept: v('jsdept'), jobNo: v('jsjob'), ref: v('jsref'), urgency: v('jsurg'), needBy: v('jsneed'),
+    current: v('jscur'), reason: v('jsrsn'), benefit: v('jsben'), suppliers: v('jssup'), lines };
+  if (rec.requester) rememberEmp(rec.requester);
+  if (editId) { const j = justs.find(x => x.id === editId); Object.assign(j, rec); }
+  else justs.unshift(Object.assign({ id: gid(), images: [...(window._jsImgs || [])] }, rec));
+  window._jsImgs = []; save_all(); toast('Үндэслэл хадгалагдлаа'); closeM();
+  if (view === 'just') rJust(); else go('just');
+}
+function delJust(id) { if (!confirm('Үндэслэлийг устгах уу?')) return; justs = justs.filter(j => j.id !== id); save_all(); toast('Устгагдлаа', true); rJust(); }
+function addJustImg(id, input) {
+  const j = justs.find(x => x.id === id), files = [...input.files]; if (!j || !files.length) return;
+  j.images = j.images || [];
+  Promise.all(files.map(readImg)).then(urls => { urls.filter(Boolean).forEach(u => j.images.push(u)); save_all(); toast(files.length + ' зураг нэмэгдлээ'); rJust(); });
+}
+function rmJustImg(id, i) { const j = justs.find(x => x.id === id); if (!j) return; j.images.splice(i, 1); save_all(); rJust(); }
+function justToPR(id) {
+  const j = justs.find(x => x.id === id); if (!j) return;
+  go('purchase');
+  openPurchaseForm(j.lines.map(l => ({ name: l.name, qty: l.qty, unit: l.unit, note: [l.spec, j.no].filter(Boolean).join(' · ') })));
+  const n = document.getElementById('prnote'); if (n) n.value = 'Үндэслэл ' + j.no + (j.jobNo ? ' · ' + j.jobNo : '');
+  window._prFromJust = j.id;
+}
+function printJust(id) {
+  const j = justs.find(x => x.id === id); if (!j) return; const tot = justTotal(j);
+  const body = '<h2>Ерөнхий мэдээлэл</h2>' + isoKV([
+      ['Дугаар', '<b>' + esc(j.no) + '</b>', 'Огноо', esc(j.date)],
+      ['Хүсэлт гаргасан', esc(j.requester), 'Хэлтэс / байршил', esc(j.dept)],
+      ['Ажлын дугаар', esc(j.jobNo), 'Холбогдох баримт', esc(j.ref)],
+      ['Яаралтай байдал', URG.map(u => `<span class="chk">${u === j.urgency ? '☑' : '☐'} ${u}</span>`).join(''), 'Шаардлагатай огноо', esc(j.needBy)]])
+    + '<h2>Худалдан авах үндэслэл</h2>' + isoKV([['Одоогийн байдал', nl(j.current)], ['Худалдан авах шалтгаан', nl(j.reason)], ['Хүлээгдэж буй үр дүн', nl(j.benefit)]])
+    + '<h2>Худалдан авах бараа, үйлчилгээ</h2><table class="ls"><thead><tr><th style="width:26px">№</th><th>Барааны нэр</th><th>Техникийн үзүүлэлт</th><th class="c">Тоо</th><th>Нэгж</th><th class="r">Нэгж үнэ</th><th class="r">Нийт дүн</th></tr></thead><tbody>'
+    + j.lines.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${esc(l.name)}</td><td>${esc(l.spec || '')}</td><td class="c">${l.qty}</td><td>${esc(l.unit || '')}</td><td class="r">${l.price ? fmtT(l.price) : ''}</td><td class="r">${l.price ? fmtT(l.qty * l.price) : ''}</td></tr>`).join('')
+    + `<tr class="tot"><td colspan="6" class="r">Нийт дүн (тооцоолсон):</td><td class="r">${fmtT(tot)}</td></tr></tbody></table>`
+    + (j.suppliers ? '<h2>Нийлүүлэгчийн санал</h2>' + isoKV([['Санал, харьцуулалт', nl(j.suppliers)]]) : '')
+    + isoPhotos(j.images);
+  isoPrint('just', { no: j.no, body, names: [j.requester] });
 }
 
 // ═══════════════════════════════════════════════════════
@@ -2977,6 +3244,7 @@ function rCats() {
         <button class="btn bd bsm" onclick="window.electronAPI.openBackupFolder()">🗂 Нөөцийн хавтас</button>
         <button class="btn bd bsm" onclick="changeDataDir()">↪ Хадгалах хавтас солих</button>
         <button class="btn bd bsm" onclick="showDiag()">🩺 Оношлогоо</button>
+        <button class="btn bd bsm" onclick="openIsoCfg('act')">📑 ISO маягт</button>
       </div>
       <div style="border-top:1px solid #bbf7d0;margin-top:14px;padding-top:12px">
         <div style="font-weight:700;color:#15803d;font-size:13px">🌐 Онлайн сервер</div>
@@ -3197,6 +3465,9 @@ function rBackup() {
           </div>
         </div>
         <div class="card" style="margin-top:0">
+          <div class="sec-title">🧹 Анхны жишээ өгөгдөл</div>
+          <div style="font-size:12px;color:var(--mu);margin-bottom:8px">Двутавр, Квадрат зэрэг програм анх үүсгэсэн жишээ бараа. Ашиглагдаагүйг автоматаар хассан; үлдсэнийг энд сонгож хасна.</div>
+          <button class="btn bd bsm" onclick="openDemoClean()" style="margin-bottom:16px">🧹 Жишээ бараа харах / хасах</button>
           <div class="sec-title">🔄 Нөөцлөлтийн зөвлөгөө</div>
           <ul style="font-size:13px;color:var(--mu);line-height:2;padding-left:16px">
             <li>7 хоног тутам экспортолж нөөцлөх</li>
@@ -3212,7 +3483,7 @@ function doExport() {
   const data = {
     version: 3,
     exported: new Date().toISOString(),
-    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets, issues
+    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets, issues, justs
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url  = URL.createObjectURL(blob);
@@ -3242,7 +3513,7 @@ function doMergeImport(input) {
       }
 
       // Items — нэмэх (шинэ файлынх давамгайлна)
-      if (d.items)    items    = mergeById(items, d.items);
+      if (d.items)    items    = mergeById(items, d.items.filter(x => !isTomb(x.id)));
       // Txlog — нэмэх
       if (d.txlog)    txlog    = mergeById(txlog, d.txlog)
                                   .sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
@@ -3281,7 +3552,8 @@ function doMergeImport(input) {
       }
 
       // Company — одоогийнхыг хадгалах (орлуулахгүй)
-
+      if (d.justs)    justs    = mergeById(justs, d.justs);
+      purgeDemo(true);
       save_all();
       const added = (d.items||[]).length;
       const txAdded = (d.txlog||[]).length;
@@ -3304,6 +3576,7 @@ function doImport(input) {
   reader.onload = e => {
     try {
       const d = JSON.parse(e.target.result);
+      const _keepTomb = company.delIds || [];
       if(d.items)    items    = d.items;
       if(d.txlog)    txlog    = d.txlog;
       if(d.purchase) purchase = d.purchase;
@@ -3316,12 +3589,14 @@ function doImport(input) {
       if(d.counts)    counts    = d.counts;
       if(d.assets)    assets    = d.assets;
       if(d.issues)    issues    = d.issues;
+      if(d.justs)     justs     = d.justs;
       setTimeout(shrinkAllImages, 800);
       if(d.suppliers) suppliers = d.suppliers;
       if(d.budgets)   budgets   = d.budgets;
       if(d.archive)   archive   = d.archive;
       if(d.users)     users     = d.users;
-      if(d.users)    users    = d.users;
+      company.delIds = [...new Set([...(company.delIds || []), ..._keepTomb])];
+      purgeDemo(true);
       save_all();
       toast(`Амжилттай импортлогдлоо! ${items.length} бараа орлоо`);
       go('dash');
@@ -3515,7 +3790,7 @@ function rDamage() {
   document.getElementById('content').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <div style="font-size:13px;color:var(--mu)">${damages.length} тайлан</div>
-      <button class="btn bp" onclick="openDamageForm(null)">+ Шинэ эвдрэлийн тайлан</button>
+      <div style="display:flex;gap:6px"><button class="btn bd" onclick="openIsoCfg('dmg')">⚙ Маягтын тохиргоо</button><button class="btn bp" onclick="openDamageForm(null)">+ Шинэ эвдрэлийн тайлан</button></div>
     </div>
     ${damages.length === 0
       ? `<div class="card"><div class="empty"><div class="ei">&#9888;</div>Эвдрэлийн тайлан байхгүй</div></div>`
@@ -3529,13 +3804,15 @@ function rDamage() {
                 <div style="font-size:11px;color:var(--mu);margin-top:3px">
                   ${esc(d.date)}${d.location?' · '+esc(d.location):''}${d.reporter?' · '+esc(d.reporter):''}
                 </div>
-                ${d.equipment?`<div style="font-size:12px;margin-top:2px">Тоног: <b>${esc(d.equipment)}</b></div>`:''}
+                ${d.equipment?`<div style="font-size:12px;margin-top:2px">Тоног: <b>${esc(d.equipment)}</b>${d.assetNo?' · '+esc(d.assetNo):''}</div>`:''}
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <label class="btn bd bsm" style="cursor:pointer">Зураг нэмэх
                   <input type="file" accept="image/*" multiple onchange="addDmgImg(${d.id},this)" style="display:none"></label>
                 <button class="btn bd bsm" onclick="editDamage(${d.id})">Засах</button>
-                <button class="btn bd bsm" onclick="printDamage(${d.id})">Хэвлэх</button>
+                <button class="btn bd bsm" onclick="printDamage(${d.id})">🖨 Хэвлэх</button>
+                <button class="btn bd bsm" onclick="dmgToAct(${d.id})" title="Энэ тайлангаас хөрөнгө актлах акт үүсгэх">📄 Акт</button>
+                <button class="btn bd bsm" onclick="dmgToJust(${d.id})" title="Солих / шинээр авах үндэслэл үүсгэх">📝 Үндэслэл</button>
                 <button class="btn br2 bsm" onclick="delDamage(${d.id})">Устгах</button>
               </div>
             </div>
@@ -3549,6 +3826,7 @@ function rDamage() {
                 <div style="font-size:13px;line-height:1.5">${esc(d.action||'-')}</div>
               </div>
             </div>
+            ${d.cause?`<div style="font-size:13px;margin:-4px 0 10px"><b>Эвдрэлийн шалтгаан:</b> ${esc(d.cause)}</div>`:''}
             ${(d.materials||[]).length > 0 ? `
               <div style="margin-bottom:10px">
                 <div style="font-size:12px;font-weight:700;color:#44403c;margin-bottom:6px">Ашигласан материал</div>
@@ -3568,7 +3846,7 @@ function rDamage() {
                 <div style="font-size:12px;font-weight:700;margin-bottom:6px">Зургууд (${d.images.length})</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                   ${d.images.map((img,ii)=>`<div style="position:relative">
-                    <img src="${img}" style="width:110px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--br);cursor:pointer" onclick="viewImg('${img}')">
+                    <img src="${img}" style="width:110px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--br);cursor:pointer" onclick="viewImg(this.src)">
                     <button onclick="removeDmgImg(${d.id},${ii})" style="position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:99px;width:20px;height:20px;cursor:pointer;font-size:11px">x</button>
                   </div>`).join('')}
                 </div>
@@ -3580,7 +3858,7 @@ function rDamage() {
 function openDamageForm(existing) {
   const isEdit = !!existing;
   const d = existing || {
-    no: 'DR-' + new Date().getFullYear() + '-' + (damages.length+1).toString().padStart(3,'0'),
+    no: isoNextNo('dmg', damages, 'DR-' + new Date().getFullYear() + '-' + (damages.length+1).toString().padStart(3,'0')),
     date: new Date().toISOString().slice(0,10),
     severity: 'Дунд зэрэг', equipment:'', location:'', reporter:'', description:'', action:'', materials:[]
   };
@@ -3593,13 +3871,19 @@ function openDamageForm(existing) {
       <div class="fgr"><label>Ноцтой байдал</label>
         <select id="dsev">${['Хөнгөн','Дунд зэрэг','Хүнд','Маш хүнд'].map(s=>`<option${s===d.severity?' selected':''}>${s}</option>`).join('')}</select>
       </div>
-      <div class="fgr"><label>Тоног төхөөрөмж</label><input id="dequip" value="${esc(d.equipment)}" placeholder="Гагнуурын аппарат..."></div>
+      <div class="fgr"><label>Тоног төхөөрөмж</label><input id="dequip" value="${esc(d.equipment)}" placeholder="Гагнуурын аппарат..." list="dm-assets" oninput="const a=findAssetByCode(this.value.split(' — ')[0]);if(a){this.value=a.name;document.getElementById('dasset').value=a.no;}"></div>
+      <div class="fgr"><label>Хөрөнгийн дугаар</label><input id="dasset" value="${esc(d.assetNo||'')}" placeholder="КХ-ҮХ-137 (заавал биш)"></div>
+      <datalist id="dm-assets">${assets.filter(a=>a.status!=='disposed').map(a=>`<option value="${esc(a.no)} — ${esc(a.name)}">`).join('')}</datalist>
       <div class="fgr"><label>Байршил</label><input id="dloc" value="${esc(d.location)}" placeholder="Цех, уурхай..."></div>
       <div class="fgr"><label>Тайлан гаргасан</label><input id="drep" value="${esc(d.reporter)}" placeholder="Ажилтны нэр"></div>
       <div class="fgr full"><label>Эвдрэлийн тайлбар *</label>
         <textarea id="ddesc" style="min-height:70px">${esc(d.description)}</textarea></div>
+      <div class="fgr full"><label>Эвдрэлийн шалтгаан</label>
+        <textarea id="dcause" style="min-height:56px" placeholder="Юунаас болж эвдэрсэн (техникийн шалтгаан)">${esc(d.cause||'')}</textarea></div>
       <div class="fgr full"><label>Авсан арга хэмжээ</label>
         <textarea id="dact" style="min-height:70px">${esc(d.action)}</textarea></div>
+      <div class="fgr full"><label>Цаашид авах арга хэмжээ / санал</label>
+        <textarea id="drec" style="min-height:48px" placeholder="Дахин гаргахгүй байх, солих, худалдан авах...">${esc(d.recommend||'')}</textarea></div>
     </div>
     <div style="margin:14px 0 8px;font-size:12px;font-weight:700;color:#44403c">Ашигласан материал (заавал биш)</div>
     <div id="dmlines">
@@ -3670,6 +3954,9 @@ function doSaveDamage(editId) {
     reporter: document.getElementById('drep').value.trim(),
     description: desc,
     action: document.getElementById('dact').value.trim(),
+    cause: document.getElementById('dcause').value.trim(),
+    recommend: document.getElementById('drec').value.trim(),
+    assetNo: document.getElementById('dasset').value.trim(),
     materials: mats,
   };
   if (editId && editId !== 'null') {
@@ -3712,53 +3999,34 @@ function removeDmgImg(dmId, idx) {
 
 function printDamage(id) {
   const d = damages.find(x => x.id === id); if (!d) return;
-  const sevColor = {Хөнгөн:'#22c55e','Дунд зэрэг':'#f59e0b',Хүнд:'#ef4444','Маш хүнд':'#7c2d12'};
-  const sc = sevColor[d.severity] || '#ef4444';
-  const matTotal = (d.materials||[]).reduce((s,m) => s+(m.qty||0)*(m.price||0), 0);
-  const w = window.open('','_blank');
-  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + d.no + '</title>' +
-  '<style>body{font-family:"Segoe UI",sans-serif;padding:32px;max-width:780px;margin:auto;color:#1c1917}' +
-  'h2{font-size:20px;margin-bottom:4px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}' +
-  '.box{background:#f8f6f1;border-radius:8px;padding:10px 14px}.bl{font-size:11px;color:#78716c;text-transform:uppercase;letter-spacing:.05em}' +
-  '.bv{font-size:14px;font-weight:700;margin-top:2px}.desc-box{border-radius:8px;padding:12px 16px;margin:12px 0;border:1px solid}' +
-  'table{width:100%;border-collapse:collapse;margin-top:8px}th,td{padding:8px 10px;border:1px solid #e7e5e0;font-size:13px;text-align:left}' +
-  'th{background:#f5f5f4;font-weight:700}.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}' +
-  '.photos img{width:100%;height:150px;object-fit:cover;border-radius:6px;border:1px solid #ccc}' +
-  '.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:44px}' +
-  '.sbox{border-top:2px solid #1c1917;padding-top:8px;font-size:12px;text-align:center}' +
-  '@media print{button{display:none!important}}</style></head><body>' +
-  '<div style="margin-bottom:20px"><button onclick="window.print()" style="padding:8px 20px;background:#fbbf24;border:none;border-radius:8px;font-weight:700;cursor:pointer">Хэвлэх</button></div>' +
-  companyHeader() +
-  '<h2>ЭВДРЭЛИЙН ТАЙЛАН</h2>' +
-  '<div class="grid2">' +
-  '<div class="box"><div class="bl">Дугаар</div><div class="bv">' + d.no + '</div></div>' +
-  '<div class="box"><div class="bl">Огноо</div><div class="bv">' + d.date + '</div></div>' +
-  '<div class="box"><div class="bl">Ноцтой байдал</div><div class="bv" style="color:' + sc + '">' + (d.severity||'') + '</div></div>' +
-  '<div class="box"><div class="bl">Тоног төхөөрөмж</div><div class="bv">' + (d.equipment||'-') + '</div></div>' +
-  '<div class="box"><div class="bl">Байршил</div><div class="bv">' + (d.location||'-') + '</div></div>' +
-  '<div class="box"><div class="bl">Тайлан гаргасан</div><div class="bv">' + (d.reporter||'-') + '</div></div>' +
-  '</div>' +
-  '<div class="desc-box" style="background:#fff7f7;border-color:#fecaca"><div style="font-size:12px;font-weight:700;color:#dc2626;margin-bottom:6px">ЭВДРЭЛИЙН ТАЙЛБАР</div>' +
-  '<div style="font-size:14px;line-height:1.6">' + (d.description||'-') + '</div></div>' +
-  '<div class="desc-box" style="background:#fffbeb;border-color:#fde68a"><div style="font-size:12px;font-weight:700;color:#b45309;margin-bottom:6px">АВСАН АРГА ХЭМЖЭЭ</div>' +
-  '<div style="font-size:14px;line-height:1.6">' + (d.action||'-') + '</div></div>' +
-  ((d.materials||[]).length > 0 ?
-    '<h3 style="font-size:14px;margin:16px 0 8px">Ашигласан материал</h3>' +
-    '<table><thead><tr><th>No</th><th>Материал</th><th>Тоо</th><th>Нэгж</th><th style="text-align:right">Нэгж үнэ</th><th style="text-align:right">Нийт</th></tr></thead><tbody>' +
-    (d.materials||[]).map((m,i) => '<tr><td>'+(i+1)+'</td><td>'+m.name+'</td><td>'+m.qty+'</td><td>'+(m.unit||'')+'</td>' +
-      '<td style="text-align:right">'+(m.price?Number(m.price).toLocaleString()+'T':'-')+'</td>' +
-      '<td style="text-align:right"><b>'+(m.price?Number(m.qty*m.price).toLocaleString()+'T':'-')+'</b></td></tr>').join('') +
-    '</tbody>' + (matTotal>0 ? '<tfoot><tr><td colspan="5" style="text-align:right;font-weight:700">Нийт:</td><td style="text-align:right;font-weight:800;color:#7c3aed">'+Number(matTotal).toLocaleString()+'T</td></tr></tfoot>' : '') +
-    '</table>' : '') +
-  ((d.images||[]).length > 0 ?
-    '<h3 style="font-size:14px;margin:20px 0 10px">Зургийн нотолгоо</h3>' +
-    '<div class="photos">' + (d.images||[]).map((img,i) => '<div><img src="'+img+'"><div style="font-size:11px;color:#78716c;text-align:center;margin-top:4px">Зураг '+(i+1)+'</div></div>').join('') + '</div>' : '') +
-  '<div class="sign"><div class="sbox">Тайлан гаргасан<br><br><br></div><div class="sbox">Шалгасан<br><br><br></div><div class="sbox">Баталсан<br><br><br></div></div>' +
-  '<div style="font-size:11px;color:#78716c;margin-top:32px;border-top:1px solid #e7e5e0;padding-top:10px">Хэвлэсэн: ' + new Date().toLocaleString('mn-MN') + '</div>' +
-  '</body></html>');
-  w.document.close();
+  const mats = d.materials || [], matTotal = mats.reduce((s,m) => s+(m.qty||0)*(m.price||0), 0);
+  const body = '<h2>Ерөнхий мэдээлэл</h2>' + isoKV([
+      ['Дугаар', '<b>' + esc(d.no) + '</b>', 'Огноо', esc(d.date || '')],
+      ['Тоног төхөөрөмж', esc(d.equipment || '') + (d.assetNo ? '<br>Хөрөнгийн дугаар: <b>' + esc(d.assetNo) + '</b>' : ''), 'Ноцтой байдал', ['Хөнгөн','Дунд зэрэг','Хүнд','Маш хүнд'].map(x => (x === d.severity ? '☑ ' : '☐ ') + x).join('<br>')],
+      ['Байршил', esc(d.location || ''), 'Тайлан гаргасан', esc(d.reporter || '')]])
+    + '<h2>Эвдрэлийн мэдээлэл</h2>' + isoKV([['Эвдрэлийн тайлбар', nl(d.description)], ['Эвдрэлийн шалтгаан', nl(d.cause)], ['Авсан арга хэмжээ', nl(d.action)], ['Цаашид авах арга хэмжээ, санал', nl(d.recommend)]])
+    + (mats.length ? '<h2>Ашигласан материал</h2><table class="ls"><thead><tr><th style="width:26px">№</th><th>Материалын нэр</th><th class="c">Тоо</th><th>Нэгж</th><th class="r">Нэгж үнэ</th><th class="r">Нийт дүн</th></tr></thead><tbody>'
+      + mats.map((m,i) => `<tr><td class="c">${i+1}</td><td>${esc(m.name)}</td><td class="c">${m.qty}</td><td>${esc(m.unit||'')}</td><td class="r">${m.price ? fmtT(m.price) : ''}</td><td class="r">${m.price ? fmtT(m.qty*m.price) : ''}</td></tr>`).join('')
+      + `<tr class="tot"><td colspan="5" class="r">Нийт дүн:</td><td class="r">${fmtT(matTotal)}</td></tr></tbody></table>` : '')
+    + isoPhotos(d.images);
+  isoPrint('dmg', { no: d.no, body, names: [d.reporter] });
 }
-
+// Эвдрэлийн тайлангаас акт / үндэслэл үүсгэх
+function dmgToAct(id) {
+  const d = damages.find(x => x.id === id); if (!d) return;
+  const x = d.assetNo ? findAssetByCode(d.assetNo) : null;
+  const ds = x ? depr(x, d.date || todayISO()) : null;
+  window._actDmgNo = d.no;
+  openActForm({ note: d.description || '', cause: d.cause || '', assetName: x ? x.name + (x.model ? ', ' + x.model : '') : d.equipment || '', assetNo: d.assetNo || '',
+    cost: ds ? Math.round(ds.cost) : null, book: ds ? Math.round(ds.book) : null, images: d.images || [],
+    lines: x ? [{ name: x.name + (x.model ? ', ' + x.model : ''), qty: x.qty || 1, unit: 'ширхэг', price: Math.round(+x.unitPrice || ds.cost), reason: '' }] : [] });
+  if (x) { const sel = document.getElementById('aasset'); if (sel) sel.value = x.id; }
+}
+function dmgToJust(id) {
+  const d = damages.find(x => x.id === id); if (!d) return;
+  openJust({ ref: d.no, current: [d.equipment ? d.equipment + (d.assetNo ? ' (' + d.assetNo + ')' : '') + ': ' : '', d.description || ''].join(''),
+    reason: d.cause ? 'Эвдрэлийн шалтгаан: ' + d.cause + (d.recommend ? '\n' + d.recommend : '') : (d.recommend || ''), dept: d.location || '', requester: d.reporter || '', lines: [] });
+}
 
 // ═══════════════════════════════════════════════════════
 // ADMIN AUTH
@@ -3819,16 +4087,16 @@ const ROLES = {
 
 // Nav items allowed per role (worker sees limited nav)
 const ROLE_NAV = {
-  admin:   ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
-  manager: ['dash','items','use','joblist','hist','purchase','act','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
-  worker:  ['dash','items','use','joblist','purchase','tools','count','kitchen','fast','emps'],
+  admin:   ['dash','items','use','joblist','hist','purchase','act','just','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
+  manager: ['dash','items','use','joblist','hist','purchase','act','just','damage','cats','report','suppliers','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'],
+  worker:  ['dash','items','use','joblist','purchase','just','tools','count','kitchen','fast','emps'],
 };
 
 function applyRoleNav() {
   if (!users.length) return; // no user system set up yet
   const role = _currentUser?.role || 'worker';
   const allowed = ROLE_NAV[role] || ROLE_NAV.worker;
-  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'];
+  const allNavIds = ['dash','items','use','joblist','hist','purchase','act','just','damage','users','cats','backup','report','suppliers','archive','emps','tools','count','reorder','assets','usage','kitchen','stockrep','fast'];
   allNavIds.forEach(id => {
     const el = document.getElementById('nav-' + id);
     if (el) el.style.display = allowed.includes(id) ? '' : 'none';
@@ -6663,6 +6931,7 @@ function restoreItem(id) {
   if (!it) return;
   delete it.archivedDate;
   archive.items = archive.items.filter(i => i.id !== id);
+  untomb(id);
   items.push(it);
   save_all(); toast('"' + it.name + '" сэргээгдлээ'); rItems();
 }
@@ -6794,171 +7063,12 @@ function restoreAct(id) {
 }
 
 // ═══════════════════════════════════════════════════════
-// DEMO SEED — анх нээхэд жишээ өгөгдөл ачаалах
-// ═══════════════════════════════════════════════════════
-function seedDemoData() {
-  // Аль хэдийн өгөгдөл байвал seed хийхгүй
-  if (localStorage.getItem('ag_demo_seeded_v3')) return;
-
-  // 1. Компани
-  const co = {name:'КЭЙ ЭЙЧ ИНТЕРНЭШНЬЛ ХХК', sub:'Машин механизм засвар үйлчилгээ', address:'УБ, Сонгинохайрхан дүүрэг', phone:'7700-XXXX', logo:'', adminPwd:'admin123'};
-  localStorage.setItem('ag_company_v3', JSON.stringify(co));
-
-  // 2. Бараа — тоо ширхэгтэй
-  const demoItems = DEF_ITEMS.map(it => {
-    const qtys = {
-      1:38, 2:15, 3:5, 4:30, 5:18, 6:2, 7:220, 8:95, 9:310, 10:40,
-      11:4, 12:7, 13:3, 14:5,
-      101:24.5, 102:18, 103:12, 104:8, 105:6, 106:3, 107:1.5, 108:0, 109:0,
-      110:48, 111:36, 112:30, 113:24, 114:18, 115:12, 116:6,
-      117:36, 118:24, 119:18, 120:12, 121:12, 122:6, 123:0,
-      124:24, 125:18, 126:12, 127:6,
-      128:60, 129:48, 130:36, 131:24, 132:18,
-      133:36, 134:24, 135:30, 136:18, 137:24
-    };
-    const prices = {
-      1:12500, 2:12500, 3:48000, 4:3800, 5:7000, 6:4200, 7:480, 8:680, 9:210, 10:1300,
-      11:28000, 12:20000, 13:90000, 14:9000,
-      101:85000, 102:95000, 103:108000, 104:125000, 105:155000, 106:185000, 107:220000, 108:265000, 109:320000,
-      110:4200, 111:5500, 112:7200, 113:10500, 114:15000, 115:21000, 116:32000,
-      117:18500, 118:22000, 119:28000, 120:35000, 121:48000, 122:65000, 123:88000,
-      124:12000, 125:15500, 126:19000, 127:28000,
-      128:3800, 129:6500, 130:10500, 131:16000, 132:25000,
-      133:8500, 134:12500, 135:14000, 136:19000, 137:6800
-    };
-    return {...it, qty: qtys[it.id]||it.qty, price: prices[it.id]||it.price,
-      addedDate: it.id <= 14 ? '2026-01-15' : '2026-02-01'};
-  });
-  localStorage.setItem('ag_items_v3', JSON.stringify(demoItems));
-
-  // 3. Гүйлгээний түүх
-  const tx = [
-    // Анхны орлого — гагнуурын материал
-    {id:5001,action:'Шинэ бараа',name:'Гагнуурын электрод E6013 Ø2.5',qty:50,unit:'кг',jobNo:'',date:'2026-01-15',desc:''},
-    {id:5002,action:'Шинэ бараа',name:'Гагнуурын электрод E6013 Ø3.2',qty:20,unit:'кг',jobNo:'',date:'2026-01-15',desc:''},
-    {id:5003,action:'Шинэ бараа',name:'Гагнуурын утас MIG Ø0.8',qty:8,unit:'рол',jobNo:'',date:'2026-01-15',desc:''},
-    {id:5004,action:'Шинэ бараа',name:'Тастагчны ир 125мм',qty:50,unit:'ширхэг',jobNo:'',date:'2026-01-15',desc:''},
-    {id:5005,action:'Шинэ бараа',name:'Тастагчны ир 230мм',qty:30,unit:'ширхэг',jobNo:'',date:'2026-01-15',desc:''},
-    // Анхны орлого — түүхий эд
-    {id:5010,action:'Шинэ бараа',name:'Лист төмөр 3мм',qty:30,unit:'м²',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5011,action:'Шинэ бараа',name:'Лист төмөр 4мм',qty:24,unit:'м²',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5012,action:'Шинэ бараа',name:'Лист төмөр 5мм',qty:18,unit:'м²',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5013,action:'Шинэ бараа',name:'Квадрат 40×40мм',qty:60,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5014,action:'Шинэ бараа',name:'Квадрат 50×50мм',qty:48,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5015,action:'Шинэ бараа',name:'Двутавр №10',qty:60,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5016,action:'Шинэ бараа',name:'Двутавр №12',qty:48,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5017,action:'Шинэ бараа',name:'Швеллер №8',qty:48,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5018,action:'Шинэ бараа',name:'Дугуй төмөр Ø12',qty:120,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    {id:5019,action:'Шинэ бараа',name:'Өнцөгт төмөр 50×50×5',qty:60,unit:'метр',jobNo:'',date:'2026-02-01',desc:''},
-    // Нэмэлт орлого
-    {id:5020,action:'Орлого',name:'Гагнуурын электрод E6013 Ø2.5',qty:20,unit:'кг',jobNo:'',date:'2026-03-10',desc:''},
-    {id:5021,action:'Орлого',name:'Тастагчны ир 125мм',qty:30,unit:'ширхэг',jobNo:'',date:'2026-03-10',desc:''},
-    {id:5022,action:'Орлого',name:'Лист төмөр 3мм',qty:18,unit:'м²',jobNo:'',date:'2026-04-05',desc:''},
-    {id:5023,action:'Орлого',name:'Лист төмөр 4мм',qty:12,unit:'м²',jobNo:'',date:'2026-04-05',desc:''},
-    {id:5024,action:'Орлого',name:'Двутавр №10',qty:24,unit:'метр',jobNo:'',date:'2026-04-05',desc:''},
-    // АЖ-2026-001 — Генераторын тулгуур хийх
-    {id:5101,action:'Ажлын зарлага',name:'Лист төмөр 5мм',qty:4.5,unit:'м²',jobNo:'АЖ-2026-001',date:'2026-02-10',desc:'Генераторын тулгуур'},
-    {id:5102,action:'Ажлын зарлага',name:'Квадрат 50×50мм',qty:12,unit:'метр',jobNo:'АЖ-2026-001',date:'2026-02-10',desc:'Генераторын тулгуур'},
-    {id:5103,action:'Ажлын зарлага',name:'Гагнуурын электрод E6013 Ø3.2',qty:3,unit:'кг',jobNo:'АЖ-2026-001',date:'2026-02-10',desc:'Генераторын тулгуур'},
-    {id:5104,action:'Ажлын зарлага',name:'Тастагчны ир 125мм',qty:4,unit:'ширхэг',jobNo:'АЖ-2026-001',date:'2026-02-10',desc:'Генераторын тулгуур'},
-    // АЖ-2026-002 — Хашааны хийц
-    {id:5201,action:'Ажлын зарлага',name:'Квадрат 40×40мм',qty:24,unit:'метр',jobNo:'АЖ-2026-002',date:'2026-02-18',desc:'Хашааны хийц'},
-    {id:5202,action:'Ажлын зарлага',name:'Өнцөгт төмөр 50×50×5',qty:18,unit:'метр',jobNo:'АЖ-2026-002',date:'2026-02-18',desc:'Хашааны хийц'},
-    {id:5203,action:'Ажлын зарлага',name:'Гагнуурын электрод E6013 Ø2.5',qty:8,unit:'кг',jobNo:'АЖ-2026-002',date:'2026-02-18',desc:'Хашааны хийц'},
-    {id:5204,action:'Ажлын зарлага',name:'Гагнуурын утас MIG Ø0.8',qty:1,unit:'рол',jobNo:'АЖ-2026-002',date:'2026-02-19',desc:'Хашааны хийц'},
-    {id:5205,action:'Ажлын зарлага',name:'Тастагчны ир 125мм',qty:6,unit:'ширхэг',jobNo:'АЖ-2026-002',date:'2026-02-19',desc:'Хашааны хийц'},
-    // АЖ-2026-003 — Краны таталцал засвар
-    {id:5301,action:'Ажлын зарлага',name:'Двутавр №12',qty:18,unit:'метр',jobNo:'АЖ-2026-003',date:'2026-03-05',desc:'Краны таталцал засвар'},
-    {id:5302,action:'Ажлын зарлага',name:'Лист төмөр 4мм',qty:3,unit:'м²',jobNo:'АЖ-2026-003',date:'2026-03-05',desc:'Краны таталцал засвар'},
-    {id:5303,action:'Ажлын зарлага',name:'Болт M12x50',qty:24,unit:'ширхэг',jobNo:'АЖ-2026-003',date:'2026-03-05',desc:'Краны таталцал засвар'},
-    {id:5304,action:'Ажлын зарлага',name:'Гайка M10',qty:48,unit:'ширхэг',jobNo:'АЖ-2026-003',date:'2026-03-05',desc:'Краны таналцал засвар'},
-    {id:5305,action:'Ажлын зарлага',name:'Гагнуурын электрод E6013 Ø3.2',qty:2,unit:'кг',jobNo:'АЖ-2026-003',date:'2026-03-06',desc:'Краны таталцал засвар'},
-    // АЖ-2026-004 — Дамар хавирган хийц
-    {id:5401,action:'Ажлын зарлага',name:'Швеллер №8',qty:12,unit:'метр',jobNo:'АЖ-2026-004',date:'2026-03-20',desc:'Дамар хавирган хийц'},
-    {id:5402,action:'Ажлын зарлага',name:'Лист төмөр 3мм',qty:5.5,unit:'м²',jobNo:'АЖ-2026-004',date:'2026-03-20',desc:'Дамар хавирган хийц'},
-    {id:5403,action:'Ажлын зарлага',name:'Дугуй төмөр Ø12',qty:24,unit:'метр',jobNo:'АЖ-2026-004',date:'2026-03-20',desc:'Дамар хавирган хийц'},
-    {id:5404,action:'Ажлын зарлага',name:'Гагнуурын утас MIG Ø0.8',qty:2,unit:'рол',jobNo:'АЖ-2026-004',date:'2026-03-21',desc:'Дамар хавирган хийц'},
-    // АЖ-2026-005 — Даралтат сав засвар
-    {id:5501,action:'Ажлын зарлага',name:'Лист төмөр 6мм',qty:6,unit:'м²',jobNo:'АЖ-2026-005',date:'2026-04-15',desc:'Даралтат сав засвар'},
-    {id:5502,action:'Ажлын зарлага',name:'Хоолой Ø57×3.5',qty:8,unit:'метр',jobNo:'АЖ-2026-005',date:'2026-04-15',desc:'Даралтат сав засвар'},
-    {id:5503,action:'Ажлын зарлага',name:'Гагнуурын электрод E6013 Ø3.2',qty:5,unit:'кг',jobNo:'АЖ-2026-005',date:'2026-04-15',desc:'Даралтат сав засвар'},
-    {id:5504,action:'Ажлын зарлага',name:'Зүлгүүрийн ир 125мм',qty:2,unit:'ширхэг',jobNo:'АЖ-2026-005',date:'2026-04-16',desc:'Даралтат сав засвар'},
-    // АЖ-2026-006 — Ачааны тавцан (сарын хамгийн том ажил)
-    {id:5601,action:'Ажлын зарлага',name:'Двутавр №14',qty:24,unit:'метр',jobNo:'АЖ-2026-006',date:'2026-05-08',desc:'Ачааны тавцан үйлдвэрлэл'},
-    {id:5602,action:'Ажлын зарлага',name:'Лист төмөр 5мм',qty:9,unit:'м²',jobNo:'АЖ-2026-006',date:'2026-05-08',desc:'Ачааны тавцан үйлдвэрлэл'},
-    {id:5603,action:'Ажлын зарлага',name:'Квадрат 50×50мм',qty:18,unit:'метр',jobNo:'АЖ-2026-006',date:'2026-05-08',desc:'Ачааны тавцан үйлдвэрлэл'},
-    {id:5604,action:'Ажлын зарлага',name:'Гагнуурын утас MIG Ø0.8',qty:2,unit:'рол',jobNo:'АЖ-2026-006',date:'2026-05-09',desc:'Ачааны тавцан үйлдвэрлэл'},
-    {id:5605,action:'Ажлын зарлага',name:'Болт M12x50',qty:48,unit:'ширхэг',jobNo:'АЖ-2026-006',date:'2026-05-09',desc:'Ачааны тавцан үйлдвэрлэл'},
-    {id:5606,action:'Ажлын зарлага',name:'Тастагчны ир 230мм',qty:6,unit:'ширхэг',jobNo:'АЖ-2026-006',date:'2026-05-09',desc:'Ачааны тавцан үйлдвэрлэл'},
-    // АЖ-2026-007 — Хүнд техникийн дэрний засвар
-    {id:5701,action:'Ажлын зарлага',name:'Лист төмөр 8мм',qty:4,unit:'м²',jobNo:'АЖ-2026-007',date:'2026-06-03',desc:'Хүнд техникийн дэрний засвар'},
-    {id:5702,action:'Ажлын зарлага',name:'Дугуй төмөр Ø20',qty:12,unit:'метр',jobNo:'АЖ-2026-007',date:'2026-06-03',desc:'Хүнд техникийн дэрний засвар'},
-    {id:5703,action:'Ажлын зарлага',name:'Гагнуурын электрод E6013 Ø3.2',qty:4,unit:'кг',jobNo:'АЖ-2026-007',date:'2026-06-04',desc:'Хүнд техникийн дэрний засвар'},
-    // Зарлага (ажлын дугааргүй)
-    {id:5800,action:'Зарлага',name:'Гагнуурын маск',qty:1,unit:'ширхэг',jobNo:'',date:'2026-03-01',desc:''},
-    {id:5801,action:'Зарлага',name:'Тогших 1кг',qty:1,unit:'ширхэг',jobNo:'',date:'2026-04-10',desc:''},
-    // Акт
-    {id:5900,action:'Акт',name:'Зүлгүүрийн ир 125мм',qty:1,unit:'ширхэг',jobNo:'АКТ-2026-01',date:'2026-03-15',desc:'Ашиглалтын хугацаа дууссан'},
-  ];
-  localStorage.setItem('ag_txlog_v3', JSON.stringify(tx));
-
-  // 4. Худалдан авалт
-  const pr = [
-    {id:'PR001',no:'ХА-2026-001',date:'2026-01-12',supplier:'Монголметалл ХХК',status:'approved',note:'Анхны нөөцлөлт',
-      lines:[
-        {name:'Гагнуурын электрод E6013 Ø2.5',qty:50,unit:'кг',price:12500,total:625000},
-        {name:'Гагнуурын электрод E6013 Ø3.2',qty:20,unit:'кг',price:12500,total:250000},
-        {name:'Гагнуурын утас MIG Ø0.8',qty:8,unit:'рол',price:48000,total:384000},
-        {name:'Тастагчны ир 125мм',qty:50,unit:'ширхэг',price:3800,total:190000},
-      ]},
-    {id:'PR002',no:'ХА-2026-002',date:'2026-01-28',supplier:'Темир & Ко ХХК',status:'approved',note:'Түүхий эд материал',
-      lines:[
-        {name:'Лист төмөр 3мм',qty:30,unit:'м²',price:85000,total:2550000},
-        {name:'Лист төмөр 4мм',qty:24,unit:'м²',price:95000,total:2280000},
-        {name:'Лист төмөр 5мм',qty:18,unit:'м²',price:108000,total:1944000},
-        {name:'Квадрат 40×40мм',qty:60,unit:'метр',price:10500,total:630000},
-        {name:'Двутавр №10',qty:60,unit:'метр',price:18500,total:1110000},
-      ]},
-    {id:'PR003',no:'ХА-2026-003',date:'2026-03-08',supplier:'Монголметалл ХХК',status:'approved',note:'Нэмэлт нөөц',
-      lines:[
-        {name:'Гагнуурын электрод E6013 Ø2.5',qty:20,unit:'кг',price:12500,total:250000},
-        {name:'Тастагчны ир 125мм',qty:30,unit:'ширхэг',price:3800,total:114000},
-      ]},
-    {id:'PR004',no:'ХА-2026-004',date:'2026-09-15',supplier:'Темир & Ко ХХК',status:'pending',note:'Дараагийн нөөцлөлт хүлээгдэж байна',
-      lines:[
-        {name:'Лист төмөр 3мм',qty:20,unit:'м²',price:90000,total:1800000},
-        {name:'Двутавр №14',qty:36,unit:'метр',price:30000,total:1080000},
-        {name:'Гагнуурын утас MIG Ø0.8',qty:4,unit:'рол',price:50000,total:200000},
-      ]},
-  ];
-  localStorage.setItem('ag_purchase_v3', JSON.stringify(pr));
-
-  // 5. Нийлүүлэгчид
-  const sup = [
-    {id:'S1',name:'Монголметалл ХХК',contact:'Б. Батбаяр',phone:'9911-2233',email:'info@mongol-metal.mn',note:'Гагнуурын материал, ир'},
-    {id:'S2',name:'Темир & Ко ХХК',contact:'Д. Дорж',phone:'9922-4455',email:'sales@temir.mn',note:'Бүтцийн хийц, лист, профиль'},
-    {id:'S3',name:'ГардТекс ХХК',contact:'С. Солонго',phone:'9933-6677',email:'',note:'Хамгаалах хэрэгсэл, баглаа боодол'},
-  ];
-  localStorage.setItem('ag_suppliers_v3', JSON.stringify(sup));
-
-  // Seed хийсэн тэмдэглэл
-  localStorage.setItem('ag_demo_seeded_v3', '1');
-}
-
-// ═══════════════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════════════
 (async () => {
   await loadFromServer();
-  // Файл горимд demo seed хийх (сервер горимд хэрэггүй)
-  if (!SERVER_MODE) seedDemoData();
-  // State дахин ачаалах (seed хийснийхээ дараа)
-  if (!SERVER_MODE) {
-    items    = ls_get(K.items,    DEF_ITEMS);
-    txlog    = ls_get(K.txlog,    []);
-    purchase = ls_get(K.purchase, []);
-    suppliers= ls_get(K.suppliers,[]);
-  }
+  // Жишээ өгөгдөл (Двутавр, Квадрат...) болон устгасан барааг дахин гаргахгүй
+  if (!SERVER_MODE || _loadOk) purgeDemo(true);
   render();
 })();
 
