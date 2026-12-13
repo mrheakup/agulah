@@ -19,4 +19,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   pendingRead:      () => ipcRenderer.invoke('pending-read'),
   pendingClear:     () => ipcRenderer.invoke('pending-clear'),
   diag:             () => ipcRenderer.invoke('diag'),
+  netGet:           url => ipcRenderer.invoke('net-get', url),
+  zurkhai:          force => ipcRenderer.invoke('zurkhai', force),
+  openZurkhai:      () => ipcRenderer.invoke('open-zurkhai'),
 });

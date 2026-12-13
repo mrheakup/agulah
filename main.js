@@ -7,7 +7,7 @@
  *            компьютер 5 минут хөдөлгөөнгүй үед өөрөө суугаад дахин нээгдэнэ.
  * Онлайн:    Тохиргоонд сервер хаяг оруулбал энэ компьютерийн оронд тэр серверт холбогдоно.
  */
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, powerMonitor, net } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs   = require('fs');
@@ -174,6 +174,43 @@ setInterval(() => {
 }, 60 * 1000);
 
 // ── IPC ─────────────────────────────────────────────────
+// ── Онлайн мэдээлэл (самбарт): цаг агаар, мэдээ, зурхай ───
+const NET_OK = /^https:\/\/(api\.open-meteo\.com|air-quality-api\.open-meteo\.com|ikon\.mn|www\.ikon\.mn)\//;
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+ipcMain.handle('net-get', async (e, url) => {
+  if (!NET_OK.test(String(url))) throw new Error('Зөвшөөрөгдөөгүй хаяг');
+  const r = await withTimeout(net.fetch(url, { headers: { 'User-Agent': 'KH-Stock/' + app.getVersion() } }), 15000);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return await r.text();
+});
+const ZK_URL = 'https://gogo.mn/horoscope';
+let zkCache = { day: '', text: '' };
+ipcMain.handle('zurkhai', async (e, force) => {
+  const day = new Date().toDateString();
+  if (!force && zkCache.day === day && zkCache.text) return zkCache.text;
+  const w = new BrowserWindow({ show: false, width: 1200, height: 1600, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  w.webContents.setAudioMuted(true);
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  try {
+    await withTimeout(w.loadURL(ZK_URL), 25000).catch(() => {});
+    let txt = '';
+    for (let i = 0; i < 18; i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      txt = await w.webContents.executeJavaScript('document.body ? document.body.innerText : ""').catch(() => '');
+      if (txt && txt.length > 300 && !/уншиж байна/i.test(txt)) break;
+    }
+    zkCache = { day, text: txt };
+    return txt;
+  } finally { if (!w.isDestroyed()) w.destroy(); }
+});
+ipcMain.handle('open-zurkhai', () => {
+  const w = new BrowserWindow({ width: 1000, height: 900, title: 'Өдрийн зурхай — gogo.mn', icon: path.join(__dirname, 'build', 'icon.png'), autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  w.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  w.loadURL(ZK_URL);
+  return true;
+});
+
 ipcMain.handle('get-version',      () => app.getVersion());
 ipcMain.handle('get-data-path',    () => store.file);
 ipcMain.handle('open-data-folder', () => shell.openPath(store.root));

@@ -147,6 +147,18 @@ input[type=checkbox]{accent-color:var(--ac)}
 .kpi .kpi-s{min-height:18px}
 .bnr{padding:9px 28px;align-items:center;gap:12px;font-size:13px;border-bottom:1px solid var(--br)}
 .bnr-warn{background:var(--or-soft);color:#9a3412}
+.today-row .tw{padding:16px 18px;display:flex;flex-direction:column;gap:2px;min-height:170px}
+.tw-h{font-size:12px;font-weight:700;color:var(--mu);margin-bottom:6px;letter-spacing:.02em}
+.tw-mu{font-size:12px;color:var(--mu);line-height:1.5}.tw-src{font-size:10px;color:var(--mu);margin-top:auto;padding-top:6px;opacity:.8}
+.tw-clock{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,var(--ac),var(--or));-webkit-background-clip:text;background-clip:text;color:transparent}.tw-clock span{font-size:20px}
+.tw-big{font-size:30px;font-weight:800;line-height:1}
+.tw-days{display:flex;gap:6px;margin-top:8px}.tw-days>div{flex:1;text-align:center;background:var(--s3);border-radius:8px;padding:4px 2px;font-size:12px;display:flex;flex-direction:column}.tw-days span{font-size:10px;color:var(--mu)}.tw-days i{font-style:normal;color:var(--mu);font-size:11px}
+.tw-zk{font-size:12px;line-height:1.5;display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto}.tw-zk div{border-left:2px solid var(--or);padding-left:7px}
+.tw-ev{display:flex;flex-direction:column;gap:4px;font-size:12.5px}.tw-ev>div{display:flex;gap:7px;align-items:baseline}.tw-ev .lnk{cursor:pointer}.tw-ev .lnk:hover{color:var(--ac-tx)}
+.tw-news{display:flex;flex-direction:column;gap:3px}.tw-news a{font-size:12px;color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tw-news a:hover{color:var(--ac-tx);text-decoration:underline}
+.todo-l{display:flex;flex-direction:column;max-height:330px;overflow:auto}.todo-i{display:flex;gap:9px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--br);font-size:13px}.todo-i.done{opacity:.55;text-decoration:line-through}
+.note-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:340px;overflow:auto}.note-i{border-radius:10px;padding:10px 12px;color:#1c1917;cursor:pointer;min-height:90px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.06)}.note-i:hover{transform:translateY(-1px)}
+.note-t{font-size:12.5px;line-height:1.45;flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}.note-m{font-size:10px;color:#57534e;margin-top:6px}
 .acbox{position:absolute;left:0;right:0;top:100%;z-index:60;margin-top:3px;background:var(--wh);border:1px solid var(--br2);border-radius:12px;box-shadow:0 12px 30px rgba(20,16,60,.18);max-height:290px;overflow:auto;display:none;padding:4px}
 .acbox .ach{font-size:10.5px;color:var(--mu);padding:4px 10px 2px;text-transform:uppercase;letter-spacing:.04em}
 .acbox .aci{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
@@ -369,6 +381,8 @@ const K = {
   assets:   'ag_assets_v3',
   issues:   'ag_issues_v3',
   justs:    'ag_justs_v3',
+  notes:    'ag_notes_v3',
+  todos:    'ag_todos_v3',
   users:    'ag_users_v3',
   suppliers:'ag_suppliers_v3',
   budgets:  'ag_budgets_v3',
@@ -414,6 +428,8 @@ async function loadFromServer() {
     if (Array.isArray(d.assets)) assets = d.assets;
     if (Array.isArray(d.issues)) issues = d.issues;
     if (Array.isArray(d.justs))  justs  = d.justs;
+    if (Array.isArray(d.notes))  notes  = d.notes;
+    if (Array.isArray(d.todos))  todos  = d.todos;
     if (d.cats     && d.cats.length)     cats     = d.cats;
     if (d.units    && d.units.length)    units    = d.units;
     if (d.company)   company   = d.company;
@@ -461,11 +477,11 @@ function applyFullData(d) {
   if (d.items) items = d.items; if (d.txlog) txlog = d.txlog; if (d.purchase) purchase = d.purchase; if (d.acts) acts = d.acts;
   if (d.damages) damages = d.damages; if (d.cats) cats = d.cats; if (d.units) units = d.units; if (d.company) company = d.company;
   if (d.suppliers) suppliers = d.suppliers; if (d.budgets) budgets = d.budgets; if (d.users) users = d.users; if (d.archive) archive = d.archive;
-  if (Array.isArray(d.loans)) loans = d.loans; if (Array.isArray(d.counts)) counts = d.counts; if (Array.isArray(d.assets)) assets = d.assets; if (Array.isArray(d.issues)) issues = d.issues; if (Array.isArray(d.justs)) justs = d.justs;
+  if (Array.isArray(d.loans)) loans = d.loans; if (Array.isArray(d.counts)) counts = d.counts; if (Array.isArray(d.assets)) assets = d.assets; if (Array.isArray(d.issues)) issues = d.issues; if (Array.isArray(d.justs)) justs = d.justs; if (Array.isArray(d.notes)) notes = d.notes; if (Array.isArray(d.todos)) todos = d.todos;
 }
 
 function _payload() {
-  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, issues, justs, _rev: _srvRev };
+  return { items, txlog, purchase, acts, damages, cats, units, company, suppliers, budgets, users, archive, loans, counts, assets, issues, justs, notes, todos, _rev: _srvRev };
 }
 
 function saveBanner(msg) {
@@ -608,6 +624,8 @@ let counts    = ls_get(K.counts,    []);   // тооллого
 let assets    = ls_get(K.assets,    []);   // үндсэн хөрөнгө
 let issues    = ls_get(K.issues,    []);   // ажилтны олголтын баримт
 let justs     = ls_get(K.justs,     []);   // худалдан авах үндэслэл
+let notes     = ls_get(K.notes,     []);   // тэмдэглэл
+let todos     = ls_get(K.todos,     []);   // хийх ажлын жагсаалт
 let suppliers = ls_get(K.suppliers, []);
 let budgets   = ls_get(K.budgets,   []);
 let archive   = ls_get(K.archive,   {items:[],purchase:[],acts:[],damages:[]});
@@ -655,6 +673,8 @@ function save_all() {
     ls_set(K.assets,   assets);
     ls_set(K.issues,   issues);
     ls_set(K.justs,    justs);
+    ls_set(K.notes,    notes);
+    ls_set(K.todos,    todos);
     ls_set(K.suppliers, suppliers);
     ls_set(K.budgets,   budgets);
     ls_set(K.archive,   archive);
@@ -1067,7 +1087,12 @@ function rDash() {
         }).join('') || '<div class="empty" style="padding:24px">Гүйлгээ байхгүй</div>'}
       </div>
     </div>`;
+  const ct = document.getElementById('content');
+  ct.insertAdjacentHTML('afterbegin', todayRowHTML());
+  ct.insertAdjacentHTML('beforeend', noteTodoHTML());
   renderTopUsed(_tuDays);
+  renderTodos(); renderNotes();
+  startDashLive();
 }
 
 // ── Хөдөлгөөний график (14 хоног / 12 сар) ─────────────
@@ -3373,6 +3398,218 @@ function printJust(id) {
 }
 
 // ═══════════════════════════════════════════════════════
+// 🌤 ӨНӨӨДӨР — цаг, цаг агаар, зурхай, онцлох үйл явдал (интернет байвал шууд татна)
+// ═══════════════════════════════════════════════════════
+const WX_LOC = () => company.wxLoc || { name: 'Улаанбаатар', lat: 47.92, lon: 106.84 };
+const GARAG = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
+const ZOD = ['Хулгана', 'Үхэр', 'Бар', 'Туулай', 'Луу', 'Могой', 'Морин', 'Хонин', 'Бичин', 'Тахиа', 'Нохой', 'Гахай'];
+const ELM = [['Хөх', 'Ногоон'], ['Улаан', 'Улаагчин'], ['Шар', 'Шарагчин'], ['Цагаан', 'Цагаагчин'], ['Хар', 'Харагчин']];
+// Цагаан сарын шинийн нэгэн (баталгаажсан огноо) — бусад жилд 2-р сарын дунд гэж тооцно
+const TSAGAAN = { 2025: '2025-03-01', 2026: '2026-02-18', 2027: '2027-02-07' };
+function lunarYearName(iso) {
+  let y = +iso.slice(0, 4); if (iso < (TSAGAAN[y] || y + '-02-15')) y--;
+  const k = ((y - 4) % 60 + 60) % 60;
+  return ELM[Math.floor(k / 2) % 5][k % 2] + ' ' + ZOD[k % 12].toLowerCase() + ' жил';
+}
+const HOLI_FIXED = [['01-01', 'Шинэ жил'], ['03-08', 'Олон улсын эмэгтэйчүүдийн өдөр'], ['06-01', 'Эх, хүүхдийн баяр'], ['07-10', 'Үндэсний их баяр наадам (7/10–15)'],
+  ['11-26', 'Монгол Улс Бүгд Найрамдах улс тунхагласан өдөр'], ['12-29', 'Үндэсний эрх чөлөө, тусгаар тогтнолоо сэргээсэн өдөр']];
+const HOLI_LUNAR = { '2026-02-17': 'Битүүн', '2026-02-18': 'Цагаан сар (2/18–20)', '2026-05-31': 'Бурхан багшийн их дүйчин өдөр', '2026-11-10': 'Чингис хааны төрсөн өдөр',
+  '2027-02-06': 'Битүүн', '2027-02-07': 'Цагаан сар (2/7–9)' };
+function upcomingHolidays(days) {
+  const t = todayISO(), end = addDaysISO(t, days), out = [];
+  for (let y = +t.slice(0, 4); y <= +end.slice(0, 4); y++) HOLI_FIXED.forEach(([md, n]) => out.push([y + '-' + md, n]));
+  Object.entries(HOLI_LUNAR).forEach(([d, n]) => out.push([d, n]));
+  return out.filter(([d]) => d >= t && d <= end).sort((a, b) => a[0].localeCompare(b[0]));
+}
+const daysTo = d => Math.round((new Date(d + 'T12:00') - new Date(todayISO() + 'T12:00')) / 864e5);
+const WXC = c => c === 0 ? ['☀️', 'Цэлмэг'] : c <= 2 ? ['🌤', 'Багавтар үүлтэй'] : c === 3 ? ['☁️', 'Үүлэрхэг'] : c <= 48 ? ['🌫', 'Манан'] : c <= 57 ? ['🌦', 'Шиврээ'] : c <= 67 ? ['🌧', 'Бороо'] : c <= 77 ? ['🌨', 'Цас'] : c <= 82 ? ['🌦', 'Аадар'] : c <= 86 ? ['❄️', 'Цасан шуурга'] : ['⛈', 'Аянга цахилгаан'];
+const AQI = v => v == null ? ['', ''] : v <= 50 ? ['Сайн', '#16a34a'] : v <= 100 ? ['Дунд', '#ca8a04'] : v <= 150 ? ['Мэдрэг хүнд муу', '#ea580c'] : v <= 200 ? ['Муу', '#dc2626'] : v <= 300 ? ['Маш муу', '#9333ea'] : ['Аюултай', '#7f1d1d'];
+// Онлайн мэдээлэл: Electron-д үндсэн процессоор (CORS-гүй), бусад үед шууд
+async function netGet(url) {
+  if (window.electronAPI?.netGet) return await window.electronAPI.netGet(url);
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text();
+}
+function cacheGet(k, maxMin) { try { const c = JSON.parse(localStorage.getItem('ag_live_' + k) || 'null'); if (c && (!maxMin || Date.now() - c.t < maxMin * 6e4)) return c; } catch (e) {} return null; }
+function cacheSet(k, v) { try { localStorage.setItem('ag_live_' + k, JSON.stringify({ t: Date.now(), v })); } catch (e) {} }
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'дөнгөж сая' : m < 60 ? m + ' мин өмнө' : m < 1440 ? Math.round(m / 60) + ' цагийн өмнө' : Math.round(m / 1440) + ' өдрийн өмнө'; };
+
+function todayRowHTML() {
+  if (company.hideToday) return `<div style="text-align:right;margin:-6px 0 8px"><button class="btn bd bsm" onclick="company.hideToday=false;save_all();rDash()">🌤 Өнөөдрийн мэдээлэл харуулах</button></div>`;
+  return `<div class="dgrid today-row" style="margin-bottom:16px">
+    <div class="card tw" id="tw-clock"></div>
+    <div class="card tw" id="tw-wx"><div class="tw-h">🌤 Цаг агаар</div><div class="tw-mu">Ачаалж байна…</div></div>
+    <div class="card tw" id="tw-zk"><div class="tw-h">📿 Өдрийн зурхай</div><div class="tw-mu">Ачаалж байна…</div></div>
+    <div class="card tw" id="tw-ev"></div>
+  </div>`;
+}
+let _clockT = null, _liveT = null;
+function startDashLive() {
+  clearInterval(_clockT); clearInterval(_liveT);
+  if (company.hideToday) return;
+  const tick = () => { if (view !== 'dash' || !document.getElementById('tw-clock')) { clearInterval(_clockT); return; } renderClock(); };
+  tick(); _clockT = setInterval(tick, 1000);
+  renderEvents(); loadWeather(); loadZurkhai(); loadNews();
+  _liveT = setInterval(() => { if (view !== 'dash') { clearInterval(_liveT); return; } loadWeather(); loadNews(); }, 15 * 6e4);
+}
+function renderClock() {
+  const el = document.getElementById('tw-clock'); if (!el) return;
+  const d = new Date(), t = todayISO(), sun = (cacheGet('wx') || {}).v?.daily;
+  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), ss = String(d.getSeconds()).padStart(2, '0');
+  const wk = (() => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - n); return Math.ceil(((x - new Date(Date.UTC(x.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7); })();
+  const hhmm = s => s ? s.slice(11, 16) : '';
+  el.innerHTML = `<div class="tw-h">🕐 ${GARAG[d.getDay()]} гараг</div>
+    <div class="tw-clock">${hm}<span>:${ss}</span></div>
+    <div style="font-size:13px;font-weight:600">${d.getFullYear()} оны ${d.getMonth() + 1}-р сарын ${d.getDate()}</div>
+    <div class="tw-mu">${lunarYearName(t)} · ${wk}-р долоо хоног</div>
+    ${sun && sun.sunrise ? `<div class="tw-mu" style="margin-top:6px">🌅 ${hhmm(sun.sunrise[0])} &nbsp; 🌇 ${hhmm(sun.sunset[0])}</div>` : ''}`;
+}
+async function loadWeather(force) {
+  const box = () => document.getElementById('tw-wx');
+  const L = WX_LOC();
+  let c = cacheGet('wx', force ? 0.01 : 20);
+  if (!c) {
+    try {
+      const [w, a] = await Promise.all([
+        netGet(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=Asia%2FUlaanbaatar&forecast_days=4&wind_speed_unit=ms`),
+        netGet(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${L.lat}&longitude=${L.lon}&current=pm2_5,us_aqi&timezone=Asia%2FUlaanbaatar`).catch(() => null)]);
+      const v = JSON.parse(w); if (a) try { v.air = JSON.parse(a).current; } catch (e) {}
+      cacheSet('wx', v); c = cacheGet('wx');
+    } catch (e) { c = cacheGet('wx'); if (!c) { if (box()) box().innerHTML = `<div class="tw-h">🌤 Цаг агаар</div><div class="tw-mu">📡 Интернет холболтгүй байна</div><button class="btn bd bsm" style="margin-top:8px" onclick="loadWeather(true)">↻ Дахин</button>`; return; } c.off = true; }
+  }
+  const v = c.v, cur = v.current || {}, dl = v.daily || {}, [ic, tx] = WXC(cur.weather_code), aq = v.air?.us_aqi, [aqT, aqC] = AQI(aq);
+  if (!box()) return;
+  box().innerHTML = `<div class="tw-h" style="display:flex;justify-content:space-between">🌤 ${esc(L.name)} <a href="#" onclick="loadWeather(true);return false" title="Шинэчлэх" style="color:var(--mu);text-decoration:none">↻</a></div>
+    <div style="display:flex;align-items:center;gap:10px"><span style="font-size:38px;line-height:1">${ic}</span>
+      <div><div class="tw-big">${Math.round(cur.temperature_2m)}°</div><div class="tw-mu">${tx} · мэдрэгдэх ${Math.round(cur.apparent_temperature)}°</div></div></div>
+    <div class="tw-mu" style="margin-top:6px">💨 ${(+cur.wind_speed_10m || 0).toFixed(0)} м/с · 💧 ${cur.relative_humidity_2m}%${aq != null ? ` · <b style="color:${aqC}">AQI ${Math.round(aq)} ${aqT}</b>` : ''}</div>
+    <div class="tw-days">${(dl.time || []).slice(0, 4).map((d, i) => `<div><span>${i ? GARAG[new Date(d + 'T12:00').getDay()].slice(0, 2) : 'Өнөө'}</span>${WXC(dl.weather_code[i])[0]}<b>${Math.round(dl.temperature_2m_max[i])}°</b><i>${Math.round(dl.temperature_2m_min[i])}°</i></div>`).join('')}</div>
+    <div class="tw-src">open-meteo.com · ${agoTxt(c.t)}${c.off ? ' · офлайн' : ''}</div>`;
+  renderClock();
+}
+// Зурхай: gogo.mn/horoscope хуудсаас тухайн өдрийн мөрүүдийг гаргана (зөвхөн суулгасан програмд)
+const ZK_RE = /(билгийн|шинийн|гараг|үс засуул|аян замд|замд гарвал|наран ургах|нар мандах|наран шингэх|сайн өдөр|муу өдөр|өлзий|хийвэл|үйлдвэл|суудал|мэнгэ)/i;
+async function loadZurkhai(force) {
+  const box = () => document.getElementById('tw-zk'), t = todayISO();
+  const head = `<div class="tw-h" style="display:flex;justify-content:space-between">📿 Өдрийн зурхай <a href="#" onclick="openZurkhai();return false" style="color:var(--ac-tx);text-decoration:none;font-weight:600">Дэлгэрэнгүй ↗</a></div>`;
+  let c = cacheGet('zk'); if (c && c.v.day !== t) c = null;
+  if (!c && window.electronAPI?.zurkhai) {
+    if (box()) box().innerHTML = head + '<div class="tw-mu">Татаж байна…</div>';
+    try {
+      const txt = await window.electronAPI.zurkhai(!!force);
+      const lines = [...new Set(String(txt || '').split(/\n+/).map(x => x.trim()).filter(x => x.length > 6 && x.length < 220 && ZK_RE.test(x)))].slice(0, 7);
+      cacheSet('zk', { day: t, lines }); c = cacheGet('zk');
+    } catch (e) { c = null; }
+  }
+  if (!box()) return;
+  const lines = c?.v.lines || [];
+  box().innerHTML = head + `<div style="font-size:13px;font-weight:600;margin-bottom:4px">${GARAG[new Date().getDay()]} гараг · ${lunarYearName(t)}</div>`
+    + (lines.length ? `<div class="tw-zk">${lines.map(l => `<div>${esc(l)}</div>`).join('')}</div><div class="tw-src">gogo.mn · ${agoTxt(c.t)}</div>`
+      : `<div class="tw-mu">${window.electronAPI?.zurkhai ? 'Өнөөдрийн зурхайг уншиж чадсангүй.' : 'Зурхай зөвхөн компьютерт суулгасан програмд автоматаар гарна.'} «Дэлгэрэнгүй ↗» дарж бүтнээр нь харна уу.</div>${window.electronAPI?.zurkhai ? '<button class="btn bd bsm" style="margin-top:8px" onclick="loadZurkhai(true)">↻ Дахин татах</button>' : ''}`);
+}
+function openZurkhai() { if (window.electronAPI?.openZurkhai) window.electronAPI.openZurkhai(); else window.open('https://gogo.mn/horoscope', '_blank'); }
+// Онцлох үйл явдал: баяр ёслол + компанийн дотоод анхааруулга + мэдээ
+function renderEvents() {
+  const el = document.getElementById('tw-ev'); if (!el) return;
+  const t = todayISO(), ev = [];
+  upcomingHolidays(45).forEach(([d, n]) => { const k = daysTo(d); ev.push(['🎉', n, k === 0 ? 'Өнөөдөр' : k === 1 ? 'Маргааш' : k + ' хоногийн дараа', k <= 1 ? 'var(--or)' : 'var(--mu)']); });
+  const od = overdueLoans().length; if (od) ev.push(['🧰', od + ' багаж буцаах хугацаа хэтэрсэн', '', 'var(--red)', "go('tools')"]);
+  const pp = purchase.filter(p => p.status === 'pending').length; if (pp) ev.push(['🛒', pp + ' худалдан авалтын хүсэлт хүлээгдэж байна', '', 'var(--or)', "go('purchase')"]);
+  const jb = justs.filter(j => !j.prNo && j.needBy && j.needBy <= addDaysISO(t, 7)).length; if (jb) ev.push(['📝', jb + ' үндэслэлийн шаардлагатай огноо ойртсон', '', 'var(--or)', "go('just')"]);
+  const lw = low().length; if (lw) ev.push(['⚠', lw + ' бараа доод хэмжээнээс бага', '', 'var(--red)', "go('reorder')"]);
+  const td = txlog.filter(x => x.date === t).length; ev.push(['📊', 'Өнөөдөр ' + td + ' гүйлгээ бүртгэгдсэн', '', 'var(--mu)', "go('hist')"]);
+  const mt = myTodos().filter(x => !x.done && x.due && x.due <= t).length; if (mt) ev.push(['✅', mt + ' ажлын хугацаа болсон', '', 'var(--red)', "document.getElementById('todo-card')?.scrollIntoView({behavior:'smooth'})"]);
+  const news = cacheGet('news')?.v || [];
+  el.innerHTML = `<div class="tw-h">⭐ Онцлох үйл явдал</div>
+    <div class="tw-ev">${ev.slice(0, 6).map(([i, n, s, c, on]) => `<div${on ? ` class="lnk" onclick="${on}"` : ''}><span>${i}</span><span style="flex:1">${esc(n)}</span>${s ? `<span style="color:${c};white-space:nowrap;font-size:11px">${s}</span>` : ''}</div>`).join('')}</div>
+    ${news.length ? `<div class="tw-h" style="margin-top:10px">📰 Шинэ мэдээ</div><div class="tw-news">${news.slice(0, 4).map(n => `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>`).join('')}</div><div class="tw-src">ikon.mn</div>` : ''}`;
+}
+async function loadNews() {
+  if (cacheGet('news', 30)) { renderEvents(); return; }
+  try {
+    const xml = await netGet('https://ikon.mn/rss');
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const list = [...doc.querySelectorAll('item')].slice(0, 8).map(i => ({ title: (i.querySelector('title')?.textContent || '').trim(), link: (i.querySelector('link')?.textContent || '').trim() })).filter(n => n.title && /^https?:\/\//.test(n.link));
+    if (list.length) cacheSet('news', list);
+  } catch (e) {}
+  renderEvents();
+}
+
+// ═══════════════════════════════════════════════════════
+// 📝 ТЭМДЭГЛЭЛ ба ✅ ХИЙХ АЖИЛ
+// ═══════════════════════════════════════════════════════
+const meName = () => _currentUser?.name || '';
+const localStamp = () => todayISO() + 'T' + new Date().toTimeString().slice(0, 5);
+const isAdminU = () => !users.length || _currentUser?.role === 'admin';
+function myTodos() { const me = meName(); return todos.filter(x => !users.length || x.owner === me || x.to === me || !x.to && x.shared || (isAdminU() && window._todoAll)); }
+function myNotes() { const me = meName(); return notes.filter(n => !users.length || n.owner === me || n.shared); }
+const NOTE_C = ['#fef9c3', '#dcfce7', '#dbeafe', '#fce7f3', '#ede9fe', '#ffedd5'];
+function noteTodoHTML() {
+  return `<div class="dgrid" style="margin-top:16px">
+    <div class="card span2" id="todo-card"></div>
+    <div class="card span2" id="note-card"></div>
+  </div>`;
+}
+function renderTodos() {
+  const el = document.getElementById('todo-card'); if (!el) return;
+  const t = todayISO(), list = myTodos(), open = list.filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || b.id - a.id), done = list.filter(x => x.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const who = users.filter(u => u.active !== false && u.role !== 'guest');
+  el.innerHTML = `<div class="card-h"><div class="sec-title">✅ Хийх ажил <span style="font-weight:400;color:var(--mu);font-size:12px">${open.length} хийгдээгүй</span></div>
+      ${isAdminU() && users.length ? `<label style="font-size:12px;display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" style="width:auto" ${window._todoAll ? 'checked' : ''} onchange="window._todoAll=this.checked;renderTodos()"> Бүх хүний</label>` : ''}</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+      <input id="td-text" placeholder="Шинэ ажил… (Enter)" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')addTodo()">
+      <input id="td-due" type="date" style="width:140px" title="Дуусах огноо">
+      ${who.length ? `<select id="td-to" style="width:150px" title="Хэнд"><option value="">👤 Өөртөө</option><option value="*">👥 Бүгдэд</option>${who.filter(u => u.name !== meName()).map(u => `<option>${esc(u.name)}</option>`).join('')}</select>` : ''}
+      <button class="btn bp" onclick="addTodo()">+ Нэмэх</button>
+    </div>
+    <div class="todo-l">${open.map(x => { const late = x.due && x.due < t, today = x.due === t; return `<div class="todo-i">
+        <input type="checkbox" style="width:auto" onchange="toggleTodo(${x.id})">
+        <div style="flex:1;min-width:0"><div>${esc(x.text)}</div><div style="font-size:11px;color:var(--mu)">${x.to && x.to !== meName() ? '→ ' + esc(x.to) + ' · ' : ''}${x.owner && x.owner !== meName() ? '✍ ' + esc(x.owner) + ' · ' : ''}${x.shared && !x.to ? '👥 Бүгдэд · ' : ''}</div></div>
+        ${x.due ? `<span class="badge" style="background:${late ? 'rgba(239,68,68,.12)' : today ? 'var(--or-soft)' : 'var(--s3)'};color:${late ? 'var(--red)' : today ? 'var(--or)' : 'var(--mu)'}">${late ? '⏰ ' : ''}${today ? 'Өнөөдөр' : esc(x.due.slice(5).replace('-', '/'))}</span>` : ''}
+        <button class="btn bd bic" onclick="delTodo(${x.id})" title="Устгах" style="font-size:10px;padding:2px 6px">✕</button></div>`; }).join('') || '<div class="tw-mu" style="padding:10px 0">Хийх ажил алга 🎉</div>'}</div>
+    ${done.length ? `<details style="margin-top:8px"><summary style="font-size:12px;color:var(--mu);cursor:pointer">✓ Хийгдсэн ${done.length}</summary>
+      ${done.slice(0, 15).map(x => `<div class="todo-i done"><input type="checkbox" checked style="width:auto" onchange="toggleTodo(${x.id})"><div style="flex:1">${esc(x.text)}</div><span style="font-size:11px;color:var(--mu)">${esc((x.doneAt || '').slice(5, 10).replace('-', '/'))}${x.doneBy && x.doneBy !== meName() ? ' · ' + esc(x.doneBy) : ''}</span></div>`).join('')}
+      <button class="btn bd bsm" style="margin-top:6px" onclick="clearDoneTodos()">Хийгдсэнийг цэвэрлэх</button></details>` : ''}`;
+}
+function addTodo() {
+  const tx = document.getElementById('td-text'), text = tx.value.trim(); if (!text) { tx.focus(); return; }
+  const to = document.getElementById('td-to')?.value || '';
+  todos.unshift({ id: gid(), text, due: document.getElementById('td-due').value || '', owner: meName(), to: to === '*' ? '' : to, shared: to === '*', done: false, created: todayISO() });
+  save_all(); renderTodos(); renderEvents(); document.getElementById('td-text')?.focus();
+}
+function toggleTodo(id) { const x = todos.find(t => t.id === id); if (!x) return; x.done = !x.done; x.doneAt = x.done ? localStamp() : ''; x.doneBy = x.done ? meName() : ''; save_all(); renderTodos(); renderEvents(); }
+function delTodo(id) { const x = todos.find(t => t.id === id); if (!x) return; if (users.length && x.owner && x.owner !== meName() && !isAdminU()) { toast('Зөвхөн үүсгэсэн хүн устгана', true); return; } todos = todos.filter(t => t.id !== id); save_all(); renderTodos(); renderEvents(); }
+function clearDoneTodos() { const me = meName(); todos = todos.filter(t => !(t.done && (!users.length || t.owner === me || t.to === me || isAdminU()))); save_all(); renderTodos(); }
+function renderNotes() {
+  const el = document.getElementById('note-card'); if (!el) return;
+  const list = myNotes().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.updated || '').localeCompare(a.updated || ''));
+  el.innerHTML = `<div class="card-h"><div class="sec-title">📝 Тэмдэглэл <span style="font-weight:400;color:var(--mu);font-size:12px">${list.length}</span></div><button class="btn bp bsm" onclick="openNote()">+ Шинэ</button></div>
+    <div class="note-g">${list.map(n => `<div class="note-i" style="background:${n.color || NOTE_C[0]}" onclick="openNote(${n.id})">
+        <div class="note-t">${n.pin ? '📌 ' : ''}${esc(n.text).replace(/\n/g, '<br>')}</div>
+        <div class="note-m">${n.shared ? '👥' : '🔒'} ${n.owner && n.owner !== meName() ? esc(n.owner) + ' · ' : ''}${esc((n.updated || '').slice(0, 10))}</div></div>`).join('') || '<div class="tw-mu" style="padding:10px 0">Тэмдэглэл алга. «+ Шинэ» дарж бичнэ үү.</div>'}</div>`;
+}
+function openNote(id) {
+  const n = id ? notes.find(x => x.id === id) : { text: '', color: NOTE_C[0], shared: false, pin: false };
+  const mine = !id || !users.length || n.owner === meName() || isAdminU();
+  const ov = document.createElement('div'); ov.className = 'mov';
+  ov.innerHTML = `<div class="modal" style="width:480px"><h3>📝 ${id ? 'Тэмдэглэл' : 'Шинэ тэмдэглэл'}</h3>
+    <textarea id="nt-text" style="min-height:160px;background:${n.color};color:#1c1917" ${mine ? '' : 'readonly'}>${esc(n.text)}</textarea>
+    ${mine ? `<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+      ${NOTE_C.map(c => `<span onclick="document.getElementById('nt-text').style.background='${c}';window._ntc='${c}'" style="width:22px;height:22px;border-radius:50%;background:${c};border:1px solid var(--br2);cursor:pointer"></span>`).join('')}
+      <label style="display:flex;gap:5px;align-items:center;font-size:13px;margin:0 0 0 auto"><input type="checkbox" id="nt-pin" style="width:auto" ${n.pin ? 'checked' : ''}> 📌 Тогтоох</label>
+      ${users.length ? `<label style="display:flex;gap:5px;align-items:center;font-size:13px;margin:0"><input type="checkbox" id="nt-sh" style="width:auto" ${n.shared ? 'checked' : ''}> 👥 Бусдад харуулах</label>` : ''}
+    </div>` : `<div class="tw-mu" style="margin-top:6px">✍ ${esc(n.owner || '')}</div>`}
+    <div class="mact">${mine ? `<button class="btn bp" onclick="saveNote(${id || 'null'})">💾 Хадгалах</button>${id ? `<button class="btn br2" onclick="delNote(${id})">🗑</button>` : ''}` : ''}<button class="btn bd" onclick="closeM()">Хаах</button></div></div>`;
+  document.body.appendChild(ov); window._ntc = n.color; setTimeout(() => document.getElementById('nt-text')?.focus(), 50);
+}
+function saveNote(id) {
+  const text = document.getElementById('nt-text').value.trim(); if (!text) { alert('Тэмдэглэл хоосон байна'); return; }
+  const v = { text, color: window._ntc || NOTE_C[0], pin: !!document.getElementById('nt-pin')?.checked, shared: !!document.getElementById('nt-sh')?.checked, updated: localStamp() };
+  if (id) Object.assign(notes.find(x => x.id === id), v); else notes.unshift(Object.assign({ id: gid(), owner: meName() }, v));
+  save_all(); closeM(); renderNotes();
+}
+function delNote(id) { if (!confirm('Тэмдэглэлийг устгах уу?')) return; notes = notes.filter(x => x.id !== id); save_all(); closeM(); renderNotes(); }
+
+// ═══════════════════════════════════════════════════════
 // CATEGORIES & UNITS SETTINGS
 // ═══════════════════════════════════════════════════════
 function rCats() {
@@ -3632,7 +3869,7 @@ function doExport() {
   const data = {
     version: 3,
     exported: new Date().toISOString(),
-    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets, issues, justs
+    items, txlog: txlog.slice(0,5000), purchase, acts, cats, units, company, damages, suppliers, budgets, archive, users, loans, counts, assets, issues, justs, notes, todos
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url  = URL.createObjectURL(blob);
@@ -3702,6 +3939,8 @@ function doMergeImport(input) {
 
       // Company — одоогийнхыг хадгалах (орлуулахгүй)
       if (d.justs)    justs    = mergeById(justs, d.justs);
+      if (d.notes)    notes    = mergeById(notes, d.notes);
+      if (d.todos)    todos    = mergeById(todos, d.todos);
       purgeDemo(true);
       save_all();
       const added = (d.items||[]).length;
@@ -3739,6 +3978,8 @@ function doImport(input) {
       if(d.assets)    assets    = d.assets;
       if(d.issues)    issues    = d.issues;
       if(d.justs)     justs     = d.justs;
+      if(d.notes)     notes     = d.notes;
+      if(d.todos)     todos     = d.todos;
       setTimeout(shrinkAllImages, 800);
       if(d.suppliers) suppliers = d.suppliers;
       if(d.budgets)   budgets   = d.budgets;
@@ -5079,7 +5320,10 @@ function doSaveLogNote(id) {
 // Компьютерийн дотоод цагаар (UTC биш) — Монголд өглөө 8 цагаас өмнө өчигдрийн огноо гарахгүй
 const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const todayISO = () => localISO(new Date());
-function addDaysISO(n) { const d = new Date(); d.setDate(d.getDate() + n); return localISO(d); }
+function addDaysISO(a, b) { // addDaysISO(n) — өнөөдрөөс, addDaysISO('2026-12-01', n) — тухайн огнооноос
+  let d; if (typeof a === 'string') { d = new Date(a + 'T12:00:00'); a = b; } else d = new Date();
+  d.setDate(d.getDate() + (+a || 0)); return localISO(d);
+}
 function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
 
 // ═══════════════════════════════════════════════════════
